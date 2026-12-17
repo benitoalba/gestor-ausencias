@@ -1,18 +1,231 @@
-# GestorAusencias
+# Gestor de ausencias
 
-To start your Phoenix server:
+Aplicación web para pedir y aprobar vacaciones y ausencias en un equipo pequeño.
+Hecha con Elixir, Phoenix LiveView y PostgreSQL.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+*[English version below](#english)*
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+![Cuadrante del equipo](docs/screenshots/cuadrante.png)
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+## Qué hace
 
-## Learn more
+- **Mis ausencias.** Cada persona ve su saldo del año (23 días de vacaciones y 2 de
+  asuntos propios), pide una ausencia y ve cuántos días laborables ocupa antes de
+  enviarla. Puede cancelar las que siguen pendientes.
+- **Días laborables.** No cuentan los fines de semana ni los festivos nacionales de
+  España. Los festivos y los tipos de ausencia se configuran en `config/config.exs`.
+- **Validaciones.** La fecha de fin no puede ser anterior a la de inicio, no se piden
+  días pasados, una solicitud no puede solaparse con otra pendiente o aprobada, no
+  se puede pedir más saldo del que queda y cada tipo tiene un máximo de días seguidos
+  (15 para vacaciones). Los mensajes de error están en español.
+- **Aprobaciones.** La persona responsable del equipo aprueba o rechaza cada solicitud.
+  Para rechazar tiene que escribir el motivo. Ve el saldo que le quedaría al empleado
+  y un aviso si otras personas del equipo ya faltan esos días.
+- **Cuadrante del equipo.** Calendario mensual con las ausencias de todo el equipo,
+  filtrable por persona y por tipo. Se actualiza en directo (Phoenix PubSub): cuando
+  alguien pide o se aprueba una ausencia, cambia en todas las pantallas abiertas sin
+  recargar.
+- **API JSON.** `GET /api/time_off_requests` con token de tipo *Bearer* que cada
+  persona crea en Ajustes. Un empleado ve sus solicitudes; un responsable, las de
+  su equipo.
+- **Acceso.** Inicio de sesión con contraseña o con enlace mágico por correo
+  (`phx.gen.auth`). No hay registro público: las cuentas las crea Recursos Humanos.
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+| Mis ausencias | Aprobaciones |
+| --- | --- |
+| ![Mis ausencias](docs/screenshots/mis-ausencias.png) | ![Aprobaciones](docs/screenshots/aprobaciones.png) |
+
+## Por qué
+
+Es un proyecto de portfolio para aprender Elixir y Phoenix con un problema real
+de recursos humanos: reglas de negocio con fechas, permisos por rol, datos que
+tienen que ser coherentes aunque dos personas actúen a la vez, y una interfaz que
+se actualiza sola.
+
+## Cómo ejecutarlo
+
+Necesitas Elixir 1.17 o posterior (probado con Elixir 1.20 y Erlang/OTP 29) y
+PostgreSQL 14 o posterior.
+
+```bash
+git clone https://github.com/benitoalba/gestor-ausencias.git
+cd gestor-ausencias
+mix setup        # dependencias, base de datos, migraciones y datos de demostración
+mix phx.server
+```
+
+Abre <http://localhost:4000>. La contraseña de la base de datos se lee de la
+variable de entorno `PGPASSWORD` (por defecto, `postgres`).
+
+### Cuentas de demostración
+
+Todas usan la contraseña `vacaciones2027`. En desarrollo, la página de inicio de
+sesión las muestra.
+
+| Cuenta | Rol |
+| --- | --- |
+| `laura@example.com` | Responsable del equipo |
+| `ana@example.com`, `carlos@example.com`, `lucia@example.com`, `javier@example.com`, `marta@example.com` | Empleados |
+
+Los datos de demostración se crean con fechas relativas a hoy, así que siempre hay
+ausencias recientes, próximas y pendientes. Para empezar de cero: `mix ecto.reset`.
+
+Para ver las actualizaciones en directo, abre el cuadrante en una ventana como
+Laura y aprueba una solicitud desde otra.
+
+### API
+
+Crea un token en **Ajustes → Acceso a la API** y úsalo así:
+
+```bash
+curl -H "Authorization: Bearer TU_TOKEN" \
+  "http://localhost:4000/api/time_off_requests?status=approved&year=2027"
+```
+
+```json
+{
+  "data": [
+    {
+      "id": 4,
+      "type": "vacaciones",
+      "type_label": "Vacaciones",
+      "start_date": "2027-02-01",
+      "end_date": "2027-02-05",
+      "working_days": 5,
+      "status": "approved",
+      "employee": { "id": 2, "name": "Ana Ruiz" },
+      "employee_comment": null,
+      "manager_comment": "¡Que lo disfrutes!",
+      "reviewed_at": "2026-12-17T17:01:09Z",
+      "requested_at": "2026-11-02T10:12:44Z"
+    }
+  ]
+}
+```
+
+Filtros opcionales: `status` (`pending`, `approved`, `rejected`, `cancelled`) y
+`year`. `GET /api/time_off_requests/:id` devuelve una sola solicitud, o 404 si no
+existe o no tienes acceso. Sin token válido, la respuesta es 401.
+
+## Tests
+
+```bash
+mix test         # 192 tests: 1 doctest y 191 tests
+mix precommit    # compila sin avisos, formatea el código y pasa los tests
+```
+
+Cubren el cálculo de días laborables y saldos, todas las validaciones, los
+permisos (un responsable solo revisa a su equipo), las tres pantallas en
+LiveView, incluidas las actualizaciones en directo, y la API.
+
+## Decisiones de diseño
+
+- **Dos capas contra solapes.** El changeset da un mensaje claro ("se solapa con tu
+  solicitud del 01/02/2027 al 05/02/2027"). Además, una restricción de exclusión de
+  PostgreSQL (`EXCLUDE USING gist ... daterange WITH &&`) impide guardar dos
+  ausencias solapadas aunque lleguen a la vez.
+- **Los días se guardan al pedir.** Cada solicitud guarda sus días laborables. Si
+  cambia la lista de festivos, las solicitudes antiguas no cambian.
+- **Permisos en el contexto.** Todas las funciones de `GestorAusencias.TimeOff`
+  reciben el `Scope` del usuario. Las consultas filtran por él, así que una pantalla
+  o la API no pueden ver datos de otro equipo por error. La API responde 404, no 403,
+  para no revelar qué solicitudes existen.
+- **Tiempo inyectable.** Las validaciones reciben `today:` como opción, así los tests
+  usan una fecha fija y no fallan según el día en que se ejecutan.
+- **Lógica pura aparte.** `WorkingDays` y `Balance` son funciones puras sin base de
+  datos, fáciles de probar y de reutilizar.
+
+## Estructura
+
+```
+lib/gestor_ausencias/time_off.ex              contexto: solicitudes, revisiones, PubSub
+lib/gestor_ausencias/time_off/request.ex      esquema y validaciones
+lib/gestor_ausencias/time_off/working_days.ex días laborables y festivos
+lib/gestor_ausencias/time_off/balance.ex      saldo por tipo y año
+lib/gestor_ausencias_web/live/                pantallas LiveView
+lib/gestor_ausencias_web/controllers/api/     API JSON
+priv/repo/seeds.exs                           datos de demostración
+```
+
+## Límites y siguientes pasos
+
+- Solo festivos nacionales, y solo de 2026 y 2027: hay que añadir cada año en la
+  configuración. Faltan los autonómicos y locales.
+- Las cuentas se crean con los datos de demostración o desde IEx; falta una pantalla
+  de administración para Recursos Humanos.
+- No hay medios días, ni días que pasen al año siguiente, ni días extra por
+  antigüedad.
+- Ideas: exportar a CSV, avisos por correo al aprobar o rechazar, y despliegue.
+
+---
+
+<a id="english"></a>
+
+# Time-off manager (English)
+
+A web app for a small team to request and approve vacation and other absences.
+Built with Elixir, Phoenix LiveView and PostgreSQL. The interface is in Spanish.
+
+## Features
+
+- **My absences** (*Mis ausencias*): yearly balance (23 vacation days and 2 personal
+  days), a request form that shows how many working days the request uses before
+  you send it, and a list of your requests. Pending requests can be cancelled.
+- **Working days** skip weekends and Spanish national holidays. Holidays and absence
+  types are set in `config/config.exs`.
+- **Validation**: end date not before start date, no past dates, no overlap with
+  another pending or approved request, enough balance left, and a maximum number of
+  consecutive days per type. Error messages are in Spanish.
+- **Approvals** (*Aprobaciones*): the team manager approves or rejects each request.
+  A rejection needs a reason. The manager sees the balance left after the request
+  and a warning when teammates are already away on those days.
+- **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
+  person and type. It updates live over Phoenix PubSub when someone requests or
+  gets an approval.
+- **JSON API**: `GET /api/time_off_requests` with a bearer token each user creates
+  in Settings. Employees see their own requests; managers see their team's.
+- **Sign-in** with a password or an emailed magic link (`phx.gen.auth`). There is no
+  public sign-up: HR creates the accounts.
+
+## Running it
+
+You need Elixir 1.17 or later (tested with Elixir 1.20 and Erlang/OTP 29) and
+PostgreSQL 14 or later.
+
+```bash
+git clone https://github.com/benitoalba/gestor-ausencias.git
+cd gestor-ausencias
+mix setup        # deps, database, migrations and demo data
+mix phx.server
+```
+
+Open <http://localhost:4000>. The database password comes from the `PGPASSWORD`
+environment variable (default `postgres`). Demo accounts all use the password
+`vacaciones2027`: `laura@example.com` is the manager; `ana@`, `carlos@`, `lucia@`,
+`javier@` and `marta@example.com` are employees. In development the login page
+lists them. Demo dates are relative to today; `mix ecto.reset` starts over.
+
+## Tests
+
+`mix test` runs 192 tests (1 doctest and 191 tests): working days and balances,
+every validation rule, permissions, the three LiveView screens including live
+updates, and the API. `mix precommit` also checks for compiler warnings and
+formatting.
+
+## Design notes
+
+- **Two guards against overlaps**: the changeset gives a clear message, and a
+  PostgreSQL exclusion constraint on a `daterange` rejects overlapping rows even
+  when two requests arrive at the same time.
+- **Working days are stored** with each request, so changing the holiday list
+  later does not rewrite history.
+- **Authorization lives in the context**: every `TimeOff` function takes the
+  user's `Scope` and filters by it. The API answers 404 rather than 403 so it does
+  not reveal which requests exist.
+- **Injectable time**: validations take a `today:` option, so tests use a fixed
+  date.
+- **Pure modules**: `WorkingDays` and `Balance` have no database access and are
+  easy to test.
+
+Limits: national holidays only, configured for 2026 and 2027; no HR admin screen;
+no half days, carry-over or seniority days.

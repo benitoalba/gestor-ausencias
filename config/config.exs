@@ -79,6 +79,48 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# The UI is in Spanish. Ecto's validation messages are translated in
+# priv/gettext/es/LC_MESSAGES/errors.po.
+config :gestor_ausencias, GestorAusenciasWeb.Gettext,
+  default_locale: "es",
+  locales: ~w(es en)
+
+# Time-off rules. Edit them here; nothing else needs to change.
+#
+# * `absence_types` - each type has a yearly allowance and a maximum number
+#   of consecutive working days per request. Adding a type here also adds
+#   it to the request form.
+# * `holidays` - Spanish national public holidays ("fiestas nacionales").
+#   Regional and local holidays differ per comunidad autonoma and town:
+#   add yours to the list.
+config :gestor_ausencias, GestorAusencias.TimeOff,
+  absence_types: [
+    vacaciones: [label: "Vacaciones", annual_allowance: 23, max_consecutive_days: 15],
+    asuntos_propios: [label: "Asuntos propios", annual_allowance: 2, max_consecutive_days: 2]
+  ],
+  holidays: [
+    {~D[2026-01-01], "Año Nuevo"},
+    {~D[2026-01-06], "Epifanía del Señor"},
+    {~D[2026-04-03], "Viernes Santo"},
+    {~D[2026-05-01], "Fiesta del Trabajo"},
+    {~D[2026-08-15], "Asunción de la Virgen"},
+    {~D[2026-10-12], "Fiesta Nacional de España"},
+    {~D[2026-11-01], "Todos los Santos"},
+    {~D[2026-12-06], "Día de la Constitución"},
+    {~D[2026-12-08], "Inmaculada Concepción"},
+    {~D[2026-12-25], "Navidad"},
+    {~D[2027-01-01], "Año Nuevo"},
+    {~D[2027-01-06], "Epifanía del Señor"},
+    {~D[2027-03-26], "Viernes Santo"},
+    {~D[2027-05-01], "Fiesta del Trabajo"},
+    {~D[2027-08-15], "Asunción de la Virgen"},
+    {~D[2027-10-12], "Fiesta Nacional de España"},
+    {~D[2027-11-01], "Todos los Santos"},
+    {~D[2027-12-06], "Día de la Constitución"},
+    {~D[2027-12-08], "Inmaculada Concepción"},
+    {~D[2027-12-25], "Navidad"}
+  ]
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

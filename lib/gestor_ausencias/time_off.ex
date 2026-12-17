@@ -42,7 +42,9 @@ defmodule GestorAusencias.TimeOff do
     # The owner, their team, and the manager who reviews them (whose own
     # team topic differs when the requester is a manager).
     [user_topic(request.user_id), team_topic(Accounts.team_id(request.user))]
-    |> Enum.concat(if request.user.manager_id, do: [team_topic(request.user.manager_id)], else: [])
+    |> Enum.concat(
+      if request.user.manager_id, do: [team_topic(request.user.manager_id)], else: []
+    )
     |> Enum.uniq()
     |> Enum.each(&Phoenix.PubSub.broadcast(@pubsub, &1, message))
 
@@ -163,6 +165,19 @@ defmodule GestorAusencias.TimeOff do
 
       {request.id, others}
     end)
+  end
+
+  @doc """
+  The requester's balance for the request's type and year, as the manager
+  sees it while deciding. `request.user` must be one of the manager's
+  direct reports (otherwise raises `FunctionClauseError`).
+  """
+  def balance_for_review(%Scope{user: %User{id: manager_id}}, %Request{
+        user: %User{manager_id: manager_id} = requester,
+        type: type,
+        start_date: start_date
+      }) do
+    Balance.compute(type, start_date.year, active_requests_of(requester.id))
   end
 
   @doc """

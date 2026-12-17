@@ -9,7 +9,7 @@ defmodule GestorAusencias.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"GestorAusencias", "contact@example.com"})
+      |> from({"Gestor de ausencias", "no-reply@example.com"})
       |> subject(subject)
       |> text_body(body)
 
@@ -22,17 +22,17 @@ defmodule GestorAusencias.Accounts.UserNotifier do
   Deliver instructions to update a user email.
   """
   def deliver_update_email_instructions(user, url) do
-    deliver(user.email, "Update email instructions", """
+    deliver(user.email, "Confirma tu nuevo correo", """
 
     ==============================
 
-    Hi #{user.email},
+    Hola, #{user.email}:
 
-    You can change your email by visiting the URL below:
+    Para cambiar tu correo, abre este enlace:
 
     #{url}
 
-    If you didn't request this change, please ignore this.
+    Si no has pedido este cambio, ignora este mensaje.
 
     ==============================
     """)
@@ -49,34 +49,34 @@ defmodule GestorAusencias.Accounts.UserNotifier do
   end
 
   defp deliver_magic_link_instructions(user, url) do
-    deliver(user.email, "Log in instructions", """
+    deliver(user.email, "Tu enlace de acceso", """
 
     ==============================
 
-    Hi #{user.email},
+    Hola, #{user.email}:
 
-    You can log into your account by visiting the URL below:
+    Para entrar en tu cuenta, abre este enlace:
 
     #{url}
 
-    If you didn't request this email, please ignore this.
+    Si no has pedido este correo, ignóralo.
 
     ==============================
     """)
   end
 
   defp deliver_confirmation_instructions(user, url) do
-    deliver(user.email, "Confirmation instructions", """
+    deliver(user.email, "Confirma tu cuenta", """
 
     ==============================
 
-    Hi #{user.email},
+    Hola, #{user.email}:
 
-    You can confirm your account by visiting the URL below:
+    Para confirmar tu cuenta, abre este enlace:
 
     #{url}
 
-    If you didn't create an account with us, please ignore this.
+    Si no esperabas este correo, ignóralo.
 
     ==============================
     """)

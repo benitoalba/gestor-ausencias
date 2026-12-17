@@ -1,0 +1,296 @@
+defmodule GestorAusenciasWeb.TimeOffLive.Index do
+  @moduledoc """
+  "Mis ausencias": the employee's balance, the request form and the list
+  of their requests. Updates live when their manager reviews a request.
+  """
+  use GestorAusenciasWeb, :live_view
+
+  alias GestorAusencias.{Accounts, TimeOff}
+  alias GestorAusencias.Accounts.User
+  alias GestorAusencias.TimeOff.AbsenceType
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:requests}>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">Mis ausencias</h1>
+          <p id="approver" class="mt-1 text-sm text-base-content/60">
+            <%= if @approver do %>
+              Tus solicitudes las aprueba <span class="font-medium text-base-content">{User.display_name(@approver)}</span>.
+            <% else %>
+              No tienes responsable asignado: tus solicitudes quedarán pendientes hasta que Recursos Humanos te asigne uno.
+            <% end %>
+          </p>
+        </div>
+
+        <nav class="join" aria-label="Año del saldo">
+          <.link
+            :for={year <- @years}
+            id={"year-#{year}"}
+            patch={~p"/ausencias?#{[anio: year]}"}
+            class={["btn join-item btn-sm", year == @year && "btn-active"]}
+          >
+            {year}
+          </.link>
+        </nav>
+      </div>
+
+      <section class="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Saldo">
+        <.balance_card :for={balance <- @balances} balance={balance} />
+      </section>
+
+      <div class="mt-8 grid items-start gap-6 lg:grid-cols-5">
+        <section class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2">
+          <h2 class="text-base font-semibold">Solicitar ausencia</h2>
+          <p class="mt-1 text-sm text-base-content/60">
+            Solo cuentan los días laborables: no los fines de semana ni los festivos.
+          </p>
+
+          <.form
+            for={@form}
+            id="request-form"
+            class="mt-4"
+            phx-change="validate"
+            phx-submit="save"
+          >
+            <.input field={@form[:type]} type="select" label="Tipo" options={@type_options} />
+            <div class="grid grid-cols-2 gap-3">
+              <.input
+                field={@form[:start_date]}
+                type="date"
+                label="Desde"
+                min={Date.to_iso8601(@today)}
+              />
+              <.input
+                field={@form[:end_date]}
+                type="date"
+                label="Hasta"
+                min={Date.to_iso8601(@today)}
+              />
+            </div>
+            <.input
+              field={@form[:employee_comment]}
+              type="textarea"
+              label="Comentario (opcional)"
+              placeholder="Por ejemplo: viaje familiar"
+              rows="2"
+            />
+
+            <div
+              :if={@preview}
+              id="request-preview"
+              class="mb-4 rounded-lg bg-primary/5 p-3 text-sm ring-1 ring-primary/15"
+            >
+              <p class="font-medium">
+                {days_label(@preview.working_days)} laborables
+              </p>
+              <p class="mt-0.5 text-base-content/70">
+                Te quedarán {@preview.remaining} días de {String.downcase(type_label(@preview.type))} en {@preview.year}.
+              </p>
+            </div>
+
+            <.button class="btn btn-primary w-full" phx-disable-with="Enviando...">
+              Enviar solicitud
+            </.button>
+          </.form>
+        </section>
+
+        <section class="rounded-box border border-base-300 bg-base-100 shadow-sm lg:col-span-3">
+          <div class="flex items-center justify-between border-b border-base-300 px-6 py-4">
+            <h2 class="text-base font-semibold">Mis solicitudes</h2>
+            <span class="text-sm text-base-content/60">{@requests_count}</span>
+          </div>
+
+          <ul id="requests" phx-update="stream" class="divide-y divide-base-300">
+            <li id="requests-empty" class="hidden only:block">
+              <.empty_state icon="hero-sun" title="Aún no has pedido ninguna ausencia">
+                Usa el formulario para solicitar tus vacaciones.
+              </.empty_state>
+            </li>
+            <li
+              :for={{dom_id, request} <- @streams.requests}
+              id={dom_id}
+              class="flex gap-4 px-6 py-4 transition hover:bg-base-200/50"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <p class="font-medium">{format_range(request.start_date, request.end_date)}</p>
+                  <.status_badge status={request.status} id={"#{dom_id}-status"} />
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-base-content/70">
+                  <.type_badge type={request.type} />
+                  <span>{days_label(request.working_days)} laborables</span>
+                </div>
+                <p :if={request.employee_comment} class="mt-2 text-sm text-base-content/70">
+                  “{request.employee_comment}”
+                </p>
+                <p
+                  :if={request.manager_comment}
+                  class="mt-2 rounded-lg bg-base-200 px-3 py-2 text-sm"
+                >
+                  <span class="font-medium">{reviewer_name(request)}:</span> {request.manager_comment}
+                </p>
+              </div>
+              <div :if={request.status == :pending} class="shrink-0">
+                <button
+                  type="button"
+                  id={"#{dom_id}-cancel"}
+                  phx-click="cancel"
+                  phx-value-id={request.id}
+                  data-confirm="¿Cancelar esta solicitud?"
+                  class="btn btn-ghost btn-sm text-base-content/70"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </Layouts.app>
+    """
+  end
+
+  @impl true
+  def mount(_params, _session, socket) do
+    scope = socket.assigns.current_scope
+    if connected?(socket), do: TimeOff.subscribe_own_requests(scope)
+
+    today = Date.utc_today()
+
+    {:ok,
+     socket
+     |> assign(:page_title, "Mis ausencias")
+     |> assign(:today, today)
+     |> assign(:years, [today.year, today.year + 1])
+     |> assign(:approver, approver(scope.user))
+     |> assign(:type_options, AbsenceType.options())
+     |> assign_new_form()
+     |> load_requests()}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    year = parse_year(params["anio"], socket.assigns.years)
+    {:noreply, socket |> assign(:year, year) |> load_balances()}
+  end
+
+  @impl true
+  def handle_event("validate", %{"request" => params}, socket) do
+    changeset = TimeOff.change_request(socket.assigns.current_scope, params)
+    {:noreply, assign_form(socket, changeset, action: :validate)}
+  end
+
+  def handle_event("save", %{"request" => params}, socket) do
+    case TimeOff.create_request(socket.assigns.current_scope, params) do
+      {:ok, request} ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           "Solicitud enviada: #{format_range(request.start_date, request.end_date)}."
+         )
+         |> assign_new_form()
+         |> load_requests()
+         |> assign(:year, request.start_date.year)
+         |> load_balances()}
+
+      {:error, changeset} ->
+        {:noreply, assign_form(socket, changeset, action: :insert)}
+    end
+  end
+
+  def handle_event("cancel", %{"id" => id}, socket) do
+    case TimeOff.cancel_request(socket.assigns.current_scope, id) do
+      {:ok, _request} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Solicitud cancelada.")
+         |> load_requests()
+         |> load_balances()}
+
+      {:error, _changeset} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, "Esta solicitud ya no se puede cancelar.")
+         |> load_requests()}
+    end
+  end
+
+  # Broadcast by TimeOff when one of the user's requests changes,
+  # e.g. the manager approves it in another browser.
+  @impl true
+  def handle_info({:time_off, event, request}, socket) do
+    socket =
+      case event do
+        :approved -> put_flash(socket, :info, review_message(request, "ha aprobado"))
+        :rejected -> put_flash(socket, :error, review_message(request, "ha rechazado"))
+        _ -> socket
+      end
+
+    {:noreply, socket |> load_requests() |> load_balances()}
+  end
+
+  ## Helpers
+
+  defp load_requests(socket) do
+    requests = TimeOff.list_own_requests(socket.assigns.current_scope)
+
+    socket
+    |> assign(:requests_count, length(requests))
+    |> stream(:requests, requests, reset: true)
+  end
+
+  defp load_balances(socket) do
+    assign(
+      socket,
+      :balances,
+      TimeOff.list_balances(socket.assigns.current_scope, socket.assigns.year)
+    )
+  end
+
+  defp assign_new_form(socket) do
+    first_type = socket.assigns.type_options |> hd() |> elem(1)
+    changeset = TimeOff.change_request(socket.assigns.current_scope, %{"type" => first_type})
+    assign_form(socket, changeset)
+  end
+
+  defp assign_form(socket, changeset, opts \\ []) do
+    socket
+    |> assign(:form, to_form(changeset, opts))
+    |> assign(:preview, preview(socket.assigns.current_scope, changeset))
+  end
+
+  # The "5 días laborables, te quedarán 18" box under the form.
+  defp preview(scope, %Ecto.Changeset{valid?: true} = changeset) do
+    with days when is_integer(days) <- Ecto.Changeset.get_field(changeset, :working_days),
+         %Date{year: year} <- Ecto.Changeset.get_field(changeset, :start_date) do
+      type = Ecto.Changeset.get_field(changeset, :type)
+      balance = scope |> TimeOff.list_balances(year) |> Enum.find(&(&1.type == type))
+      %{working_days: days, type: type, year: year, remaining: balance.available - days}
+    else
+      _ -> nil
+    end
+  end
+
+  defp preview(_scope, _changeset), do: nil
+
+  defp approver(%User{manager_id: nil}), do: nil
+  defp approver(%User{manager_id: id}), do: Accounts.get_user!(id)
+
+  defp reviewer_name(%{reviewed_by: %User{} = reviewer}), do: User.display_name(reviewer)
+  defp reviewer_name(_request), do: "Responsable"
+
+  defp review_message(request, verb) do
+    "#{reviewer_name(request)} #{verb} tu solicitud del #{format_range(request.start_date, request.end_date)}."
+  end
+
+  defp parse_year(value, allowed) do
+    case Integer.parse(value || "") do
+      {year, ""} -> if year in allowed, do: year, else: hd(allowed)
+      _ -> hd(allowed)
+    end
+  end
+end

@@ -23,10 +23,14 @@ defmodule GestorAusenciasWeb.Router do
     get "/", PageController, :home
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", GestorAusenciasWeb do
-  #   pipe_through :api
-  # end
+  # Read-only JSON API. Authenticated with `Authorization: Bearer <token>`
+  # (tokens are created in Ajustes), not with the browser session.
+  scope "/api", GestorAusenciasWeb.API do
+    pipe_through [:api, :require_api_user]
+
+    get "/time_off_requests", TimeOffRequestController, :index
+    get "/time_off_requests/:id", TimeOffRequestController, :show
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:gestor_ausencias, :dev_routes) do
@@ -54,6 +58,11 @@ defmodule GestorAusenciasWeb.Router do
       on_mount: [{GestorAusenciasWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+
+      # Time off. ApprovalLive also checks that the user is a manager.
+      live "/ausencias", TimeOffLive.Index, :index
+      live "/cuadrante", CalendarLive.Index, :index
+      live "/aprobaciones", ApprovalLive.Index, :index
     end
 
     post "/users/update-password", UserSessionController, :update_password
@@ -64,7 +73,6 @@ defmodule GestorAusenciasWeb.Router do
 
     live_session :current_user,
       on_mount: [{GestorAusenciasWeb.UserAuth, :mount_current_scope}] do
-      live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
     end

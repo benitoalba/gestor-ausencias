@@ -12,8 +12,8 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
         |> log_in_user(user_fixture())
         |> live(~p"/users/settings")
 
-      assert html =~ "Change Email"
-      assert html =~ "Save Password"
+      assert html =~ "Cambiar correo"
+      assert html =~ "Guardar contraseña"
     end
 
     test "redirects if user is not logged in", %{conn: conn} do
@@ -21,7 +21,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
 
       assert {:redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/log-in"
-      assert %{"error" => "You must log in to access this page."} = flash
+      assert %{"error" => "Inicia sesión para acceder a esta página."} = flash
     end
 
     test "redirects if user is not in sudo mode", %{conn: conn} do
@@ -33,7 +33,27 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
         |> live(~p"/users/settings")
         |> follow_redirect(conn, ~p"/users/log-in")
 
-      assert conn.resp_body =~ "You must re-authenticate to access this page."
+      assert conn.resp_body =~ "Vuelve a iniciar sesión para acceder a esta página."
+    end
+  end
+
+  describe "API token" do
+    test "creates a token that works on the API", %{conn: conn} do
+      user = user_fixture()
+      {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")
+
+      refute has_element?(lv, "#api-token")
+      lv |> element("#create-api-token") |> render_click()
+
+      token =
+        lv
+        |> element("#api-token-value")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.text()
+
+      assert {:ok, %{id: id}} = GestorAusencias.Accounts.fetch_user_by_api_token(token)
+      assert id == user.id
     end
   end
 
@@ -55,7 +75,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
         })
         |> render_submit()
 
-      assert result =~ "A link to confirm your email"
+      assert result =~ "Te hemos enviado un enlace"
       assert Accounts.get_user_by_email(user.email)
     end
 
@@ -70,8 +90,8 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
           "user" => %{"email" => "with spaces"}
         })
 
-      assert result =~ "Change Email"
-      assert result =~ "must have the @ sign and no spaces"
+      assert result =~ "Cambiar correo"
+      assert result =~ "debe contener una @ y ningún espacio"
     end
 
     test "renders errors with invalid data (phx-submit)", %{conn: conn, user: user} do
@@ -84,8 +104,8 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
         })
         |> render_submit()
 
-      assert result =~ "Change Email"
-      assert result =~ "did not change"
+      assert result =~ "Cambiar correo"
+      assert result =~ "no ha cambiado"
     end
   end
 
@@ -118,7 +138,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
       assert get_session(new_password_conn, :user_token) != get_session(conn, :user_token)
 
       assert Phoenix.Flash.get(new_password_conn.assigns.flash, :info) =~
-               "Password updated successfully"
+               "Contraseña actualizada"
 
       assert Accounts.get_user_by_email_and_password(user.email, new_password)
     end
@@ -136,9 +156,9 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
           }
         })
 
-      assert result =~ "Save Password"
-      assert result =~ "should be at least 12 character(s)"
-      assert result =~ "does not match password"
+      assert result =~ "Guardar contraseña"
+      assert result =~ "debe tener al menos 12 caracteres"
+      assert result =~ "no coincide con la contraseña"
     end
 
     test "renders errors with invalid data (phx-submit)", %{conn: conn} do
@@ -154,9 +174,9 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
         })
         |> render_submit()
 
-      assert result =~ "Save Password"
-      assert result =~ "should be at least 12 character(s)"
-      assert result =~ "does not match password"
+      assert result =~ "Guardar contraseña"
+      assert result =~ "debe tener al menos 12 caracteres"
+      assert result =~ "no coincide con la contraseña"
     end
   end
 
@@ -179,7 +199,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
       assert {:live_redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/settings"
       assert %{"info" => message} = flash
-      assert message == "Email changed successfully."
+      assert message == "Correo cambiado."
       refute Accounts.get_user_by_email(user.email)
       assert Accounts.get_user_by_email(email)
 
@@ -188,7 +208,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
       assert {:live_redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/settings"
       assert %{"error" => message} = flash
-      assert message == "Email change link is invalid or it has expired."
+      assert message == "El enlace para cambiar el correo no es válido o ha caducado."
     end
 
     test "does not update email with invalid token", %{conn: conn, user: user} do
@@ -196,7 +216,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
       assert {:live_redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/settings"
       assert %{"error" => message} = flash
-      assert message == "Email change link is invalid or it has expired."
+      assert message == "El enlace para cambiar el correo no es válido o ha caducado."
       assert Accounts.get_user_by_email(user.email)
     end
 
@@ -206,7 +226,7 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
       assert {:redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/log-in"
       assert %{"error" => message} = flash
-      assert message == "You must log in to access this page."
+      assert message == "Inicia sesión para acceder a esta página."
     end
   end
 end

@@ -25,7 +25,7 @@ defmodule GestorAusenciasWeb.UserAuthTest do
       conn = UserAuth.log_in_user(conn, user)
       assert token = get_session(conn, :user_token)
       assert get_session(conn, :live_socket_id) == "users_sessions:#{Base.url_encode64(token)}"
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/ausencias"
       assert Accounts.get_user_by_session_token(token)
     end
 
@@ -337,7 +337,7 @@ defmodule GestorAusenciasWeb.UserAuthTest do
       assert redirected_to(conn) == ~p"/users/log-in"
 
       assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
-               "You must log in to access this page."
+               "Inicia sesión para acceder a esta página."
     end
 
     test "stores the path to redirect to on GET", %{conn: conn} do

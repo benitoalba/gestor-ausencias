@@ -1,29 +1,23 @@
 defmodule GestorAusenciasWeb.Layouts do
   @moduledoc """
-  This module holds layouts and related functionality
-  used by your application.
+  Layouts: the HTML skeleton (`root.html.heex`) and the app shell with
+  the navigation bar.
   """
   use GestorAusenciasWeb, :html
 
-  # Embed all files in layouts/* within this module.
-  # The default root.html.heex file contains the HTML
-  # skeleton of your application, namely HTML headers
-  # and other static content.
+  alias GestorAusencias.Accounts.User
+
   embed_templates "layouts/*"
 
   @doc """
-  Renders your app layout.
-
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
+  The app shell: top bar with navigation (when logged in), page content
+  and flash messages.
 
   ## Examples
 
-      <Layouts.app flash={@flash}>
+      <Layouts.app flash={@flash} current_scope={@current_scope} active={:requests}>
         <h1>Content</h1>
       </Layouts.app>
-
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
 
@@ -31,44 +25,125 @@ defmodule GestorAusenciasWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :active, :atom,
+    default: nil,
+    values: [nil, :requests, :calendar, :approvals],
+    doc: "the highlighted navigation item"
+
+  attr :width, :atom, default: :default, values: [:narrow, :default, :wide]
+
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
+    <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/90 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8">
+        <.link
+          navigate={if @current_scope, do: ~p"/ausencias", else: ~p"/users/log-in"}
+          class="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
+        >
+          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content shadow-sm">
+            <.icon name="hero-sun" class="size-5" />
+          </span>
+          <span class="hidden lg:inline">Gestor de ausencias</span>
+        </.link>
+
+        <nav :if={@current_scope} class="flex items-center gap-1" aria-label="Principal">
+          <.nav_link
+            id="nav-requests"
+            navigate={~p"/ausencias"}
+            icon="hero-calendar-days"
+            active={@active == :requests}
+          >
+            Mis ausencias
+          </.nav_link>
+          <.nav_link
+            id="nav-calendar"
+            navigate={~p"/cuadrante"}
+            icon="hero-table-cells"
+            active={@active == :calendar}
+          >
+            Cuadrante
+          </.nav_link>
+          <.nav_link
+            :if={User.manager?(@current_scope.user)}
+            id="nav-approvals"
+            navigate={~p"/aprobaciones"}
+            icon="hero-check-badge"
+            active={@active == :approvals}
+          >
+            Aprobaciones
+          </.nav_link>
+        </nav>
+
+        <div :if={@current_scope} class="ml-auto flex items-center gap-1 sm:gap-3">
+          <div class="hidden items-center gap-2.5 md:flex">
+            <.avatar user={@current_scope.user} size={:sm} />
+            <div class="leading-tight">
+              <p id="current-user-name" class="text-sm font-medium">
+                {User.display_name(@current_scope.user)}
+              </p>
+              <p class="text-xs text-base-content/60">
+                {if User.manager?(@current_scope.user), do: "Responsable", else: "Empleado/a"}
+              </p>
+            </div>
+          </div>
+          <.link
+            href={~p"/users/settings"}
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            title="Ajustes"
+          >
+            <.icon name="hero-cog-6-tooth" class="size-5" />
+            <span class="sr-only">Ajustes</span>
+          </.link>
+          <.link
+            href={~p"/users/log-out"}
+            method="delete"
+            id="log-out"
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            title="Cerrar sesión"
+          >
+            <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
+            <span class="sr-only">Cerrar sesión</span>
+          </.link>
+        </div>
       </div>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
+    <main class={[
+      "mx-auto px-4 py-8 sm:px-6 lg:px-8",
+      @width == :narrow && "max-w-md",
+      @width == :default && "max-w-5xl",
+      @width == :wide && "max-w-7xl"
+    ]}>
+      {render_slot(@inner_block)}
     </main>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  attr :navigate, :string, required: true
+  attr :icon, :string, required: true
+  attr :active, :boolean, default: false
+  attr :id, :string, required: true
+  slot :inner_block, required: true
+
+  defp nav_link(assigns) do
+    ~H"""
+    <.link
+      id={@id}
+      navigate={@navigate}
+      aria-current={@active && "page"}
+      class={[
+        "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition",
+        @active && "bg-primary/10 text-primary",
+        !@active && "text-base-content/70 hover:bg-base-200 hover:text-base-content"
+      ]}
+    >
+      <.icon name={@icon} class="size-5" />
+      <span class="hidden sm:inline">{render_slot(@inner_block)}</span>
+    </.link>
     """
   end
 
@@ -117,43 +192,6 @@ defmodule GestorAusenciasWeb.Layouts do
         {gettext("Attempting to reconnect")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
-    </div>
-    """
-  end
-
-  @doc """
-  Provides dark vs light theme toggle based on themes defined in app.css.
-
-  See <head> in root.html.heex which applies the theme before page load.
-  """
-  def theme_toggle(assigns) do
-    ~H"""
-    <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
-      <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="system"
-      >
-        <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="light"
-      >
-        <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="dark"
-      >
-        <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
     </div>
     """
   end

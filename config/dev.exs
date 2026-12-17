@@ -55,6 +55,9 @@ config :gestor_ausencias, GestorAusenciasWeb.Endpoint,
 # Enable dev routes for dashboard and mailbox
 config :gestor_ausencias, dev_routes: true
 
+# List the demo accounts (priv/repo/seeds.exs) on the login page.
+config :gestor_ausencias, :demo_accounts, true
+
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
 

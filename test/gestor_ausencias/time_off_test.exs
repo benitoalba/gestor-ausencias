@@ -98,7 +98,9 @@ defmodule GestorAusencias.TimeOffTest do
       attrs = %{type: :asuntos_propios, start_date: ~D[2027-02-05], end_date: ~D[2027-02-05]}
 
       assert {:error, changeset} = create(scope, attrs)
-      assert ["se solapa con tu solicitud del 01/02/2027 al 05/02/2027"] = errors_on(changeset).start_date
+
+      assert ["se solapa con tu solicitud del 01/02/2027 al 05/02/2027"] =
+               errors_on(changeset).start_date
     end
 
     test "rejects a request overlapping the user's approved request", ctx do
@@ -111,19 +113,39 @@ defmodule GestorAusencias.TimeOffTest do
 
     test "rejected and cancelled requests free their dates", ctx do
       rejected = request_fixture(ctx.employee)
-      {:ok, _} = TimeOff.review_request(Scope.for_user(ctx.manager), rejected.id, :rejected)
 
-      assert {:ok, again} = create(ctx.scope, %{type: :vacaciones, start_date: ~D[2027-02-01], end_date: ~D[2027-02-05]})
+      {:ok, _} =
+        TimeOff.review_request(Scope.for_user(ctx.manager), rejected.id, :rejected, %{
+          "manager_comment" => "Coincide con el cierre del proyecto"
+        })
+
+      assert {:ok, again} =
+               create(ctx.scope, %{
+                 type: :vacaciones,
+                 start_date: ~D[2027-02-01],
+                 end_date: ~D[2027-02-05]
+               })
+
       assert {:ok, _} = TimeOff.cancel_request(ctx.scope, again.id)
 
-      assert {:ok, _} = create(ctx.scope, %{type: :vacaciones, start_date: ~D[2027-02-03], end_date: ~D[2027-02-03]})
+      assert {:ok, _} =
+               create(ctx.scope, %{
+                 type: :vacaciones,
+                 start_date: ~D[2027-02-03],
+                 end_date: ~D[2027-02-03]
+               })
     end
 
     test "two people can be off on the same days", ctx do
       colleague = employee_fixture(ctx.manager)
       request_fixture(colleague)
 
-      assert {:ok, _} = create(ctx.scope, %{type: :vacaciones, start_date: ~D[2027-02-01], end_date: ~D[2027-02-05]})
+      assert {:ok, _} =
+               create(ctx.scope, %{
+                 type: :vacaciones,
+                 start_date: ~D[2027-02-01],
+                 end_date: ~D[2027-02-05]
+               })
     end
 
     test "rejects a request larger than the remaining balance", ctx do
@@ -144,7 +166,11 @@ defmodule GestorAusencias.TimeOffTest do
     end
 
     test "pending requests also reserve balance", %{scope: scope} do
-      request_fixture(scope.user, type: :asuntos_propios, start_date: ~D[2027-02-01], end_date: ~D[2027-02-02])
+      request_fixture(scope.user,
+        type: :asuntos_propios,
+        start_date: ~D[2027-02-01],
+        end_date: ~D[2027-02-02]
+      )
 
       attrs = %{type: :asuntos_propios, start_date: ~D[2027-03-01], end_date: ~D[2027-03-01]}
       assert {:error, changeset} = create(scope, attrs)
@@ -166,6 +192,7 @@ defmodule GestorAusencias.TimeOffTest do
         )
 
       assert {:error, changeset} = Repo.insert(changeset)
+
       assert "se solapa con otra solicitud tuya pendiente o aprobada" in errors_on(changeset).start_date
     end
   end
@@ -173,7 +200,12 @@ defmodule GestorAusencias.TimeOffTest do
   describe "list_balances/2" do
     test "returns one balance per type", ctx do
       approved_request_fixture(ctx.employee, ctx.manager)
-      request_fixture(ctx.employee, type: :asuntos_propios, start_date: ~D[2027-03-01], end_date: ~D[2027-03-01])
+
+      request_fixture(ctx.employee,
+        type: :asuntos_propios,
+        start_date: ~D[2027-03-01],
+        end_date: ~D[2027-03-01]
+      )
 
       assert [
                %Balance{type: :vacaciones, approved: 5, pending: 0, available: 18},
@@ -221,9 +253,24 @@ defmodule GestorAusencias.TimeOffTest do
 
     test "rejecting gives the days back", ctx do
       request = request_fixture(ctx.employee)
-      {:ok, _} = TimeOff.review_request(Scope.for_user(ctx.manager), request.id, :rejected)
+
+      {:ok, _} =
+        TimeOff.review_request(Scope.for_user(ctx.manager), request.id, :rejected, %{
+          "manager_comment" => "Coincide con el cierre del proyecto"
+        })
 
       assert [%Balance{available: 23} | _] = TimeOff.list_balances(ctx.scope, 2027)
+    end
+
+    test "rejecting requires a reason", ctx do
+      request = request_fixture(ctx.employee)
+
+      assert {:error, changeset} =
+               TimeOff.review_request(Scope.for_user(ctx.manager), request.id, :rejected, %{
+                 "manager_comment" => ""
+               })
+
+      assert "indica el motivo del rechazo" in errors_on(changeset).manager_comment
     end
 
     test "a request can only be reviewed once", ctx do
@@ -273,8 +320,13 @@ defmodule GestorAusencias.TimeOffTest do
 
     test "team_overlaps/2 lists who else is off on the same days", ctx do
       colleague = employee_fixture(ctx.manager, name: "Bea")
-      request = request_fixture(ctx.employee, start_date: ~D[2027-02-01], end_date: ~D[2027-02-05])
-      overlapping = request_fixture(colleague, start_date: ~D[2027-02-05], end_date: ~D[2027-02-09])
+
+      request =
+        request_fixture(ctx.employee, start_date: ~D[2027-02-01], end_date: ~D[2027-02-05])
+
+      overlapping =
+        request_fixture(colleague, start_date: ~D[2027-02-05], end_date: ~D[2027-02-09])
+
       _later = request_fixture(colleague, start_date: ~D[2027-03-01], end_date: ~D[2027-03-01])
 
       overlaps = TimeOff.team_overlaps(Scope.for_user(ctx.manager), [request])

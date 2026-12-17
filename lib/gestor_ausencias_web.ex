@@ -86,6 +86,8 @@ defmodule GestorAusenciasWeb do
       import Phoenix.HTML
       # Core UI components
       import GestorAusenciasWeb.CoreComponents
+      # Badges, avatars, balance cards and Spanish date formatting
+      import GestorAusenciasWeb.TimeOffComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

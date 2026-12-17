@@ -224,7 +224,7 @@ defmodule GestorAusenciasWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Inicia sesión para acceder a esta página.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -239,8 +239,29 @@ defmodule GestorAusenciasWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must re-authenticate to access this page.")
+        |> Phoenix.LiveView.put_flash(
+          :error,
+          "Vuelve a iniciar sesión para acceder a esta página."
+        )
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+
+      {:halt, socket}
+    end
+  end
+
+  # Runs after :require_authenticated (declared in the LiveView module),
+  # so current_scope is already assigned.
+  def on_mount(:require_manager, _params, _session, socket) do
+    if Accounts.User.manager?(socket.assigns.current_scope.user) do
+      {:cont, socket}
+    else
+      socket =
+        socket
+        |> Phoenix.LiveView.put_flash(
+          :error,
+          "Solo los responsables de equipo pueden ver esta página."
+        )
+        |> Phoenix.LiveView.redirect(to: ~p"/ausencias")
 
       {:halt, socket}
     end
@@ -263,7 +284,7 @@ defmodule GestorAusenciasWeb.UserAuth do
     ~p"/users/settings"
   end
 
-  def signed_in_path(_), do: ~p"/"
+  def signed_in_path(_), do: ~p"/ausencias"
 
   @doc """
   Plug for routes that require the user to be authenticated.
@@ -273,7 +294,7 @@ defmodule GestorAusenciasWeb.UserAuth do
       conn
     else
       conn
-      |> put_flash(:error, "You must log in to access this page.")
+      |> put_flash(:error, "Inicia sesión para acceder a esta página.")
       |> maybe_store_return_to()
       |> redirect(to: ~p"/users/log-in")
       |> halt()
@@ -285,4 +306,22 @@ defmodule GestorAusenciasWeb.UserAuth do
   end
 
   defp maybe_store_return_to(conn), do: conn
+
+  @doc """
+  Plug for the JSON API: authenticates `Authorization: Bearer <token>`
+  and assigns `current_scope`, or halts with 401.
+  """
+  def require_api_user(conn, _opts) do
+    with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
+         {:ok, user} <- Accounts.fetch_user_by_api_token(String.trim(token)) do
+      assign(conn, :current_scope, Scope.for_user(user))
+    else
+      _ ->
+        conn
+        |> put_resp_header("www-authenticate", ~s(Bearer realm="api"))
+        |> put_status(:unauthorized)
+        |> Phoenix.Controller.json(%{error: "Falta un token de API válido"})
+        |> halt()
+    end
+  end
 end

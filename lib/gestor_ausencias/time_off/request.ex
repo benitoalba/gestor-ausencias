@@ -73,7 +73,7 @@ defmodule GestorAusencias.TimeOff.Request do
 
   @doc """
   Changeset for a manager's decision (`:approved` or `:rejected`).
-  Only pending requests can be reviewed.
+  Only pending requests can be reviewed, and a rejection needs a reason.
   """
   def review_changeset(%__MODULE__{} = request, decision, attrs, %User{} = reviewer)
       when decision in [:approved, :rejected] do
@@ -83,8 +83,15 @@ defmodule GestorAusencias.TimeOff.Request do
     |> put_change(:status, decision)
     |> put_change(:reviewed_by_id, reviewer.id)
     |> put_change(:reviewed_at, DateTime.utc_now(:second))
+    |> validate_rejection_reason(decision)
     |> validate_still_pending(request)
   end
+
+  defp validate_rejection_reason(changeset, :rejected) do
+    validate_required(changeset, [:manager_comment], message: "indica el motivo del rechazo")
+  end
+
+  defp validate_rejection_reason(changeset, :approved), do: changeset
 
   @doc "Changeset for an employee cancelling their own pending request."
   def cancel_changeset(%__MODULE__{} = request) do
@@ -122,7 +129,11 @@ defmodule GestorAusencias.TimeOff.Request do
     with %Date{year: start_year} <- get_field(changeset, :start_date),
          %Date{year: end_year} <- get_field(changeset, :end_date),
          true <- start_year != end_year do
-      add_error(changeset, :end_date, "debe ser del mismo año: divide la ausencia en dos solicitudes")
+      add_error(
+        changeset,
+        :end_date,
+        "debe ser del mismo año: divide la ausencia en dos solicitudes"
+      )
     else
       _ -> changeset
     end

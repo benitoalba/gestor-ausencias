@@ -11,8 +11,8 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="text-center">
         <.header>
-          Account Settings
-          <:subtitle>Manage your account email address and password settings</:subtitle>
+          Ajustes de la cuenta
+          <:subtitle>Cambia tu correo, tu contraseña y tus tokens de API</:subtitle>
         </.header>
       </div>
 
@@ -20,12 +20,12 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
         <.input
           field={@email_form[:email]}
           type="email"
-          label="Email"
+          label="Correo electrónico"
           autocomplete="username"
           spellcheck="false"
           required
         />
-        <.button variant="primary" phx-disable-with="Changing...">Change Email</.button>
+        <.button variant="primary" phx-disable-with="Enviando...">Cambiar correo</.button>
       </.form>
 
       <div class="divider" />
@@ -49,7 +49,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
         <.input
           field={@password_form[:password]}
           type="password"
-          label="New password"
+          label="Nueva contraseña"
           autocomplete="new-password"
           spellcheck="false"
           required
@@ -57,14 +57,41 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
         <.input
           field={@password_form[:password_confirmation]}
           type="password"
-          label="Confirm new password"
+          label="Repite la nueva contraseña"
           autocomplete="new-password"
           spellcheck="false"
         />
-        <.button variant="primary" phx-disable-with="Saving...">
-          Save Password
+        <.button variant="primary" phx-disable-with="Guardando...">
+          Guardar contraseña
         </.button>
       </.form>
+
+      <div class="divider" />
+
+      <section id="api-access" class="space-y-3">
+        <h2 class="text-base font-semibold">Acceso a la API</h2>
+        <p class="text-sm text-base-content/70">
+          Un token te permite leer tus solicitudes (y, si eres responsable, las de tu equipo)
+          desde otras herramientas con <code class="font-mono">GET /api/time_off_requests</code>.
+          Caduca a los 90 días y deja de funcionar si cambias de contraseña.
+        </p>
+        <.button id="create-api-token" phx-click="create_api_token" phx-disable-with="Creando...">
+          <.icon name="hero-key" class="size-4" /> Crear token de API
+        </.button>
+
+        <div
+          :if={@api_token}
+          id="api-token"
+          class="space-y-2 rounded-box border border-amber-300 bg-amber-50 p-4 text-sm"
+        >
+          <p class="font-medium text-amber-900">Cópialo ahora: por seguridad no lo volverás a ver.</p>
+          <code id="api-token-value" class="block break-all rounded bg-base-100 p-2 font-mono text-xs">{@api_token}</code>
+          <p class="text-amber-900/80">Ejemplo:</p>
+          <code class="block break-all rounded bg-base-100 p-2 font-mono text-xs">
+            curl -H "Authorization: Bearer {@api_token}" {url(~p"/api/time_off_requests")}
+          </code>
+        </div>
+      </section>
     </Layouts.app>
     """
   end
@@ -74,10 +101,14 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
     socket =
       case Accounts.update_user_email(socket.assigns.current_scope.user, token) do
         {:ok, _user} ->
-          put_flash(socket, :info, "Email changed successfully.")
+          put_flash(socket, :info, "Correo cambiado.")
 
         {:error, _} ->
-          put_flash(socket, :error, "Email change link is invalid or it has expired.")
+          put_flash(
+            socket,
+            :error,
+            "El enlace para cambiar el correo no es válido o ha caducado."
+          )
       end
 
     {:ok, push_navigate(socket, to: ~p"/users/settings")}
@@ -94,6 +125,8 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
       |> assign(:email_form, to_form(email_changeset))
       |> assign(:password_form, to_form(password_changeset))
       |> assign(:trigger_submit, false)
+      |> assign(:api_token, nil)
+      |> assign(:page_title, "Ajustes")
 
     {:ok, socket}
   end
@@ -124,12 +157,17 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
           &url(~p"/users/settings/confirm-email/#{&1}")
         )
 
-        info = "A link to confirm your email change has been sent to the new address."
+        info = "Te hemos enviado un enlace a la nueva dirección para confirmar el cambio."
         {:noreply, socket |> put_flash(:info, info)}
 
       changeset ->
         {:noreply, assign(socket, :email_form, to_form(changeset, action: :insert))}
     end
+  end
+
+  def handle_event("create_api_token", _params, socket) do
+    token = Accounts.create_user_api_token(socket.assigns.current_scope.user)
+    {:noreply, assign(socket, :api_token, token)}
   end
 
   def handle_event("validate_password", params, socket) do

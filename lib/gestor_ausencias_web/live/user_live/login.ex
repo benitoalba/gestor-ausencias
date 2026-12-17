@@ -25,6 +25,8 @@ defmodule GestorAusenciasWeb.UserLive.Login do
           </p>
         </div>
 
+        <.demo_accounts :if={Demo.enabled?() && !@current_scope} />
+
         <div class="space-y-5 rounded-box border border-base-300 bg-base-100 p-6 shadow-sm">
           <.form
             :let={f}
@@ -59,28 +61,30 @@ defmodule GestorAusenciasWeb.UserLive.Login do
             </.button>
           </.form>
 
-          <div class="divider text-xs text-base-content/50">o sin contraseña</div>
+          <%= unless @public_demo? do %>
+            <div class="divider text-xs text-base-content/50">o sin contraseña</div>
 
-          <.form
-            :let={f}
-            for={@form}
-            id="login_form_magic"
-            action={~p"/users/log-in"}
-            phx-submit="submit_magic"
-          >
-            <.input
-              readonly={!!@current_scope}
-              field={f[:email]}
-              type="email"
-              label="Correo electrónico"
-              autocomplete="username"
-              spellcheck="false"
-              required
-            />
-            <.button class="btn w-full">
-              <.icon name="hero-envelope" class="size-4" /> Enviarme un enlace de acceso
-            </.button>
-          </.form>
+            <.form
+              :let={f}
+              for={@form}
+              id="login_form_magic"
+              action={~p"/users/log-in"}
+              phx-submit="submit_magic"
+            >
+              <.input
+                readonly={!!@current_scope}
+                field={f[:email]}
+                type="email"
+                label="Correo electrónico"
+                autocomplete="username"
+                spellcheck="false"
+                required
+              />
+              <.button class="btn w-full">
+                <.icon name="hero-envelope" class="size-4" /> Enviarme un enlace de acceso
+              </.button>
+            </.form>
+          <% end %>
 
           <p :if={local_mail_adapter?()} class="text-xs text-base-content/60">
             En desarrollo los correos no se envían: los verás en <.link
@@ -88,28 +92,6 @@ defmodule GestorAusenciasWeb.UserLive.Login do
               class="font-medium underline"
             >el buzón local</.link>.
           </p>
-        </div>
-
-        <div
-          :if={Demo.enabled?() && !@current_scope}
-          id="demo-accounts"
-          class="rounded-box border border-dashed border-primary/40 bg-primary/5 p-5 text-sm"
-        >
-          <p class="font-semibold text-primary">Cuentas de demostración</p>
-          <p class="mt-1 text-base-content/70">
-            Contraseña para todas: <code class="font-mono font-medium">{Demo.password()}</code>
-          </p>
-          <ul class="mt-3 space-y-1.5">
-            <li
-              :for={account <- [Demo.manager() | Demo.employees()]}
-              class="flex justify-between gap-3"
-            >
-              <span class="font-mono text-xs leading-5">{account.email}</span>
-              <span class="text-xs text-base-content/60">
-                {account.name}{if account.role == :manager, do: " · responsable"}
-              </span>
-            </li>
-          </ul>
         </div>
       </div>
     </Layouts.app>
@@ -124,12 +106,23 @@ defmodule GestorAusenciasWeb.UserLive.Login do
 
     form = to_form(%{"email" => email}, as: "user")
 
-    {:ok, assign(socket, form: form, trigger_submit: false, page_title: "Iniciar sesión")}
+    {:ok,
+     assign(socket,
+       form: form,
+       trigger_submit: false,
+       public_demo?: Demo.public?(),
+       page_title: "Iniciar sesión"
+     )}
   end
 
   @impl true
   def handle_event("submit_password", _params, socket) do
     {:noreply, assign(socket, :trigger_submit, true)}
+  end
+
+  def handle_event("submit_magic", _params, socket) when socket.assigns.public_demo? do
+    {:noreply,
+     put_flash(socket, :error, "En la demo no se envían correos: entra con contraseña.")}
   end
 
   def handle_event("submit_magic", %{"user" => %{"email" => email}}, socket) do
@@ -147,6 +140,54 @@ defmodule GestorAusenciasWeb.UserLive.Login do
      |> put_flash(:info, info)
      |> push_navigate(to: ~p"/users/log-in")}
   end
+
+  # Demo accounts, each with a button that logs in with the demo password.
+  defp demo_accounts(assigns) do
+    ~H"""
+    <section
+      id="demo-accounts"
+      class="rounded-box border border-dashed border-primary/40 bg-primary/5 p-5 text-sm"
+    >
+      <h2 class="font-semibold text-primary">Cuentas de demostración</h2>
+      <p class="mt-1 text-base-content/70">
+        Entra con un clic, o escribe el correo con la contraseña <code class="font-mono font-medium">{Demo.password()}</code>.
+      </p>
+      <ul class="mt-3 divide-y divide-primary/10">
+        <li :for={account <- Demo.accounts()} class="flex items-center justify-between gap-3 py-2">
+          <div class="min-w-0">
+            <p class="font-medium">
+              {account.name}
+              <span :if={account.role == :manager} class="font-normal text-base-content/60">
+                · responsable
+              </span>
+            </p>
+            <p class="truncate font-mono text-xs text-base-content/60">{account.email}</p>
+          </div>
+          <.form
+            for={%{}}
+            as={:user}
+            id={"demo-login-#{handle(account.email)}"}
+            action={~p"/users/log-in"}
+          >
+            <.input type="hidden" name="user[email]" value={account.email} />
+            <.input type="hidden" name="user[password]" value={Demo.password()} />
+            <.button
+              class="btn btn-primary btn-soft btn-sm transition hover:-translate-y-px"
+              aria-label={"Entrar como #{account.name}"}
+            >
+              Entrar
+            </.button>
+          </.form>
+        </li>
+      </ul>
+      <p :if={Demo.public?()} id="demo-reset-note" class="mt-3 text-xs text-base-content/60">
+        Es una demo pública: cada día los datos vuelven a su estado inicial.
+      </p>
+    </section>
+    """
+  end
+
+  defp handle(email), do: email |> String.split("@") |> hd()
 
   defp local_mail_adapter? do
     Application.get_env(:gestor_ausencias, GestorAusencias.Mailer)[:adapter] ==

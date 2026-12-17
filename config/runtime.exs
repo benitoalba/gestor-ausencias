@@ -23,6 +23,13 @@ end
 config :gestor_ausencias, GestorAusenciasWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+# DEMO_MODE=true runs the app as a public demo: demo accounts with one-click
+# login, account email and password locked, data reset daily.
+# See GestorAusencias.Demo.
+if config_env() != :test and System.get_env("DEMO_MODE") in ~w(true 1) do
+  config :gestor_ausencias, demo_accounts: true, public_demo: true
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :gestor_ausencias, GestorAusenciasWeb.Endpoint,
@@ -50,9 +57,19 @@ if config_env() == :prod do
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
+  # Hosted databases such as Neon give a URL ending in `?sslmode=require`.
+  # Ecto doesn't read those parameters, so turn them into the `ssl` option
+  # (which verifies the server certificate) and drop them from the URL.
+  database_uri = URI.parse(database_url)
+  url_params = URI.decode_query(database_uri.query || "")
+
+  ssl? =
+    url_params["sslmode"] in ~w(require verify-ca verify-full) or
+      System.get_env("DATABASE_SSL") in ~w(true 1)
+
   config :gestor_ausencias, GestorAusencias.Repo,
-    # ssl: true,
-    url: database_url,
+    ssl: ssl?,
+    url: URI.to_string(%{database_uri | query: nil}),
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
@@ -116,6 +133,10 @@ if config_env() == :prod do
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
+
+  # No email provider is set up yet, so emails are written to the log instead
+  # of being sent. To send real emails, replace this with a provider's adapter.
+  config :gestor_ausencias, GestorAusencias.Mailer, adapter: Swoosh.Adapters.Logger
 
   # ## Configuring the mailer
   #

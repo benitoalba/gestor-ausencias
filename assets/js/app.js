@@ -40,6 +40,21 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 
+// A tab left in the background for 5 minutes closes its connection, so the
+// server (and its database) can go to sleep. Coming back reconnects, and the
+// page loads fresh data.
+const BACKGROUND_DISCONNECT_MS = 5 * 60 * 1000
+let backgroundTimer = null
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    backgroundTimer = setTimeout(() => liveSocket.disconnect(), BACKGROUND_DISCONNECT_MS)
+  } else {
+    clearTimeout(backgroundTimer)
+    if (!liveSocket.isConnected()) liveSocket.connect()
+  }
+})
+
 // expose liveSocket on window for web console debug logs and latency simulation:
 // >> liveSocket.enableDebug()
 // >> liveSocket.enableLatencySim(1000)  // enabled for duration of browser session

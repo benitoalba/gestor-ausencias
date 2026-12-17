@@ -16,55 +16,68 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
         </.header>
       </div>
 
-      <.form for={@email_form} id="email_form" phx-submit="update_email" phx-change="validate_email">
-        <.input
-          field={@email_form[:email]}
-          type="email"
-          label="Correo electrónico"
-          autocomplete="username"
-          spellcheck="false"
-          required
-        />
-        <.button variant="primary" phx-disable-with="Enviando...">Cambiar correo</.button>
-      </.form>
+      <%= if @public_demo? do %>
+        <div
+          id="demo-locked"
+          class="flex gap-3 rounded-box border border-base-300 bg-base-200/60 p-4 text-sm"
+        >
+          <.icon name="hero-lock-closed" class="mt-0.5 size-5 shrink-0 text-base-content/60" />
+          <p class="text-base-content/70">
+            En la demo pública no se pueden cambiar el correo ni la contraseña,
+            para que las cuentas sigan funcionando para todo el mundo.
+          </p>
+        </div>
+      <% else %>
+        <.form for={@email_form} id="email_form" phx-submit="update_email" phx-change="validate_email">
+          <.input
+            field={@email_form[:email]}
+            type="email"
+            label="Correo electrónico"
+            autocomplete="username"
+            spellcheck="false"
+            required
+          />
+          <.button variant="primary" phx-disable-with="Enviando...">Cambiar correo</.button>
+        </.form>
 
-      <div class="divider" />
+        <div class="divider" />
 
-      <.form
-        for={@password_form}
-        id="password_form"
-        action={~p"/users/update-password"}
-        method="post"
-        phx-change="validate_password"
-        phx-submit="update_password"
-        phx-trigger-action={@trigger_submit}
-      >
-        <input
-          name={@password_form[:email].name}
-          type="hidden"
-          id="hidden_user_email"
-          spellcheck="false"
-          value={@current_email}
-        />
-        <.input
-          field={@password_form[:password]}
-          type="password"
-          label="Nueva contraseña"
-          autocomplete="new-password"
-          spellcheck="false"
-          required
-        />
-        <.input
-          field={@password_form[:password_confirmation]}
-          type="password"
-          label="Repite la nueva contraseña"
-          autocomplete="new-password"
-          spellcheck="false"
-        />
-        <.button variant="primary" phx-disable-with="Guardando...">
-          Guardar contraseña
-        </.button>
-      </.form>
+        <.form
+          for={@password_form}
+          id="password_form"
+          action={~p"/users/update-password"}
+          method="post"
+          phx-change="validate_password"
+          phx-submit="update_password"
+          phx-trigger-action={@trigger_submit}
+        >
+          <input
+            name={@password_form[:email].name}
+            type="hidden"
+            id="hidden_user_email"
+            spellcheck="false"
+            value={@current_email}
+          />
+          <.input
+            field={@password_form[:password]}
+            type="password"
+            label="Nueva contraseña"
+            autocomplete="new-password"
+            spellcheck="false"
+            required
+          />
+          <.input
+            field={@password_form[:password_confirmation]}
+            type="password"
+            label="Repite la nueva contraseña"
+            autocomplete="new-password"
+            spellcheck="false"
+          />
+          <.button variant="primary" phx-disable-with="Guardando...">
+            Guardar contraseña
+          </.button>
+        </.form>
+      <% end %>
 
       <div class="divider" />
 
@@ -126,12 +139,19 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
       |> assign(:password_form, to_form(password_changeset))
       |> assign(:trigger_submit, false)
       |> assign(:api_token, nil)
+      |> assign(:public_demo?, GestorAusencias.Demo.public?())
       |> assign(:page_title, "Ajustes")
 
     {:ok, socket}
   end
 
   @impl true
+  def handle_event(event, _params, socket)
+      when event in ["update_email", "update_password"] and socket.assigns.public_demo? do
+    {:noreply,
+     put_flash(socket, :error, "En la demo no se pueden cambiar el correo ni la contraseña.")}
+  end
+
   def handle_event("validate_email", params, socket) do
     %{"user" => user_params} = params
 

@@ -47,6 +47,16 @@ defmodule GestorAusenciasWeb.UserSessionController do
   end
 
   def update_password(conn, %{"user" => user_params} = params) do
+    if GestorAusencias.Demo.public?() do
+      conn
+      |> put_flash(:error, "En la demo no se pueden cambiar el correo ni la contraseña.")
+      |> redirect(to: ~p"/users/settings")
+    else
+      do_update_password(conn, user_params, params)
+    end
+  end
+
+  defp do_update_password(conn, user_params, params) do
     user = conn.assigns.current_scope.user
     true = Accounts.sudo_mode?(user)
     {:ok, {_user, expired_tokens}} = Accounts.update_user_password(user, user_params)

@@ -281,6 +281,68 @@ defmodule GestorAusencias.Accounts do
     :ok
   end
 
+  ## Teams
+
+  @doc """
+  The id that identifies a user's team: a manager's own id, or an
+  employee's manager id. Employees without a manager form a team of one.
+  """
+  def team_id(%User{role: :manager, id: id}), do: id
+  def team_id(%User{manager_id: manager_id}) when not is_nil(manager_id), do: manager_id
+  def team_id(%User{id: id}), do: id
+
+  @doc """
+  Everyone in the user's team (the manager and their direct reports),
+  sorted by name. Used by the team calendar.
+  """
+  def list_team(%User{} = user) do
+    team_id = team_id(user)
+
+    from(u in User,
+      where: u.id == ^team_id or u.manager_id == ^team_id,
+      order_by: [asc: u.name, asc: u.email]
+    )
+    |> Repo.all()
+  end
+
+  @doc "The manager's direct reports."
+  def list_direct_reports(%User{id: manager_id}) do
+    from(u in User, where: u.manager_id == ^manager_id, order_by: [asc: u.name])
+    |> Repo.all()
+  end
+
+  @doc """
+  Sets HR-managed profile fields (name, role, manager). For seeds and
+  admin tasks only; see `User.profile_changeset/2`.
+  """
+  def update_user_profile(%User{} = user, attrs) do
+    user
+    |> User.profile_changeset(attrs)
+    |> Repo.update()
+  end
+
+  ## API tokens
+
+  @doc """
+  Creates a token for the JSON API and returns it encoded.
+  Only its hash is stored, so it can't be shown again later.
+  """
+  def create_user_api_token(%User{} = user) do
+    {encoded_token, user_token} = UserToken.build_api_token(user)
+    Repo.insert!(user_token)
+    encoded_token
+  end
+
+  @doc "Returns `{:ok, user}` for a valid, unexpired API token, `:error` otherwise."
+  def fetch_user_by_api_token(token) when is_binary(token) do
+    with {:ok, query} <- UserToken.verify_api_token_query(token),
+         %User{} = user <- Repo.one(query) do
+      {:ok, user}
+    else
+      _ -> :error
+    end
+  end
+
   ## Token helper
 
   defp update_user_and_delete_all_tokens(changeset) do

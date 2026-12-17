@@ -11,6 +11,7 @@ defmodule GestorAusencias.Accounts.UserToken do
   @magic_link_validity_in_minutes 15
   @change_email_validity_in_days 7
   @session_validity_in_days 14
+  @api_token_validity_in_days 90
 
   schema "users_tokens" do
     field :token, :binary
@@ -142,6 +143,37 @@ defmodule GestorAusencias.Accounts.UserToken do
         query =
           from token in by_token_and_context_query(hashed_token, context),
             where: token.inserted_at > ago(@change_email_validity_in_days, "day")
+
+        {:ok, query}
+
+      :error ->
+        :error
+    end
+  end
+
+  @doc """
+  Builds a token for the JSON API. Like email tokens, only the hash is
+  stored, and the token stops working if the user changes their email.
+  """
+  def build_api_token(user) do
+    build_hashed_token(user, "api-token", user.email)
+  end
+
+  @doc """
+  Checks an API token and returns the query that finds its user.
+  Valid for #{@api_token_validity_in_days} days.
+  """
+  def verify_api_token_query(token) do
+    case Base.url_decode64(token, padding: false) do
+      {:ok, decoded_token} ->
+        hashed_token = :crypto.hash(@hash_algorithm, decoded_token)
+
+        query =
+          from token in by_token_and_context_query(hashed_token, "api-token"),
+            join: user in assoc(token, :user),
+            where: token.inserted_at > ago(^@api_token_validity_in_days, "day"),
+            where: token.sent_to == user.email,
+            select: user
 
         {:ok, query}
 

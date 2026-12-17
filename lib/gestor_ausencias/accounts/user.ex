@@ -9,8 +9,36 @@ defmodule GestorAusencias.Accounts.User do
     field :confirmed_at, :utc_datetime
     field :authenticated_at, :utc_datetime, virtual: true
 
+    field :name, :string
+    field :role, Ecto.Enum, values: [:employee, :manager], default: :employee
+
+    belongs_to :manager, __MODULE__
+    has_many :team_members, __MODULE__, foreign_key: :manager_id
+
     timestamps(type: :utc_datetime)
   end
+
+  @doc """
+  Changeset for the HR-managed profile fields (name, role and manager).
+
+  Never use it on a form that end users fill in: `role` and `manager_id`
+  decide what a user is allowed to see and approve.
+  """
+  def profile_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:name, :role, :manager_id])
+    |> validate_required([:name, :role])
+    |> validate_length(:name, max: 120)
+    |> foreign_key_constraint(:manager_id)
+  end
+
+  @doc "True if the user can approve requests."
+  def manager?(%__MODULE__{role: :manager}), do: true
+  def manager?(_user), do: false
+
+  @doc "Name to show in the UI; falls back to the email."
+  def display_name(%__MODULE__{name: name}) when is_binary(name) and name != "", do: name
+  def display_name(%__MODULE__{email: email}), do: email
 
   @doc """
   A user changeset for registering or changing the email.

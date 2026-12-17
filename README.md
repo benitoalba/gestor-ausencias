@@ -1,5 +1,7 @@
 # Gestor de ausencias
 
+[![CI](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml/badge.svg)](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml)
+
 Aplicación web para pedir y aprobar vacaciones y ausencias en un equipo pequeño.
 Hecha con Elixir, Phoenix LiveView y PostgreSQL.
 
@@ -114,6 +116,9 @@ mix test         # 192 tests: 1 doctest y 191 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
+GitHub Actions hace las mismas comprobaciones en cada push y en cada pull request
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
 Cubren el cálculo de días laborables y saldos, todas las validaciones, los
 permisos (un responsable solo revisa a su equipo), las tres pantallas en
 LiveView, incluidas las actualizaciones en directo, y la API.
@@ -210,7 +215,7 @@ lists them. Demo dates are relative to today; `mix ecto.reset` starts over.
 `mix test` runs 192 tests (1 doctest and 191 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, and the API. `mix precommit` also checks for compiler warnings and
-formatting.
+formatting. GitHub Actions runs the same checks on every push and pull request.
 
 ## Design notes
 

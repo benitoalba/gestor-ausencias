@@ -5,6 +5,11 @@
 Aplicación web para pedir y aprobar vacaciones y ausencias en un equipo pequeño.
 Hecha con Elixir, Phoenix LiveView y PostgreSQL.
 
+**Demo en vivo: <https://gestor-ausencias.fly.dev>.** Entra con un clic con
+cualquiera de las cuentas de demostración. Todos los visitantes comparten esas
+cuentas y los datos vuelven al estado inicial cada día. Si nadie la ha usado en un
+rato, la primera carga tarda unos segundos mientras arranca el servidor.
+
 *[English version below](#english)*
 
 ![Cuadrante del equipo](docs/screenshots/cuadrante.png)
@@ -61,8 +66,8 @@ variable de entorno `PGPASSWORD` (por defecto, `postgres`).
 
 ### Cuentas de demostración
 
-Todas usan la contraseña `vacaciones2027`. En desarrollo, la página de inicio de
-sesión las muestra.
+Todas usan la contraseña `vacaciones2027`. En desarrollo y en la demo, la página de
+inicio de sesión las muestra con un botón para entrar con un clic.
 
 | Cuenta | Rol |
 | --- | --- |
@@ -112,7 +117,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 192 tests: 1 doctest y 191 tests
+mix test         # 206 tests: 1 doctest y 205 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -121,7 +126,37 @@ GitHub Actions hace las mismas comprobaciones en cada push y en cada pull reques
 
 Cubren el cálculo de días laborables y saldos, todas las validaciones, los
 permisos (un responsable solo revisa a su equipo), las tres pantallas en
-LiveView, incluidas las actualizaciones en directo, y la API.
+LiveView, incluidas las actualizaciones en directo, la API y el modo demo.
+
+## Despliegue
+
+La demo corre en [Fly.io](https://fly.io), en una máquina pequeña en Frankfurt que
+se para cuando nadie la usa, con la base de datos en [Neon](https://neon.com). Las
+dos están en sus planes gratuitos. La configuración está en [`fly.toml`](fly.toml) y
+el [`Dockerfile`](Dockerfile) sale de `mix phx.gen.release --docker`.
+
+Con la variable `DEMO_MODE=true`, la aplicación funciona como demo pública:
+
+- La página de inicio de sesión muestra las cuentas con un botón para entrar con un
+  clic.
+- No se envían correos, así que no hay enlace mágico.
+- Nadie puede cambiar el correo ni la contraseña de las cuentas.
+- Los datos se reinician una vez al día (`GestorAusencias.Demo.DailyReset`).
+- Una pestaña que lleva 5 minutos en segundo plano se desconecta, para que el
+  servidor y la base de datos puedan pararse.
+
+Para desplegar tu propia copia, cambia `app` y `PHX_HOST` en `fly.toml` y ejecuta:
+
+```bash
+fly apps create NOMBRE_DE_TU_APP
+fly secrets set SECRET_KEY_BASE=$(mix phx.gen.secret)
+fly secrets set DATABASE_URL="postgresql://...?sslmode=require"
+fly deploy --ha=false
+```
+
+Las migraciones se ejecutan solas en cada despliegue (`release_command` en
+`fly.toml`). Si la dirección de la base de datos lleva `sslmode=require`, la conexión
+usa SSL.
 
 ## Decisiones de diseño
 
@@ -149,7 +184,7 @@ lib/gestor_ausencias/time_off/working_days.ex días laborables y festivos
 lib/gestor_ausencias/time_off/balance.ex      saldo por tipo y año
 lib/gestor_ausencias_web/live/                pantallas LiveView
 lib/gestor_ausencias_web/controllers/api/     API JSON
-priv/repo/seeds.exs                           datos de demostración
+lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
 ```
 
 ## Límites y siguientes pasos
@@ -160,7 +195,7 @@ priv/repo/seeds.exs                           datos de demostración
   de administración para Recursos Humanos.
 - No hay medios días, ni días que pasen al año siguiente, ni días extra por
   antigüedad.
-- Ideas: exportar a CSV, avisos por correo al aprobar o rechazar, y despliegue.
+- Ideas: exportar a CSV y avisos por correo al aprobar o rechazar.
 
 ---
 
@@ -170,6 +205,11 @@ priv/repo/seeds.exs                           datos de demostración
 
 A web app for a small team to request and approve vacation and other absences.
 Built with Elixir, Phoenix LiveView and PostgreSQL. The interface is in Spanish.
+
+**Live demo: <https://gestor-ausencias.fly.dev>.** Sign in with one click as any
+of the demo accounts. Every visitor shares those accounts, and the data goes back
+to its starting state every day. If nobody has used it for a while, the first page
+takes a few seconds while the server starts.
 
 ## Features
 
@@ -207,15 +247,42 @@ mix phx.server
 Open <http://localhost:4000>. The database password comes from the `PGPASSWORD`
 environment variable (default `postgres`). Demo accounts all use the password
 `vacaciones2027`: `laura@example.com` is the manager; `ana@`, `carlos@`, `lucia@`,
-`javier@` and `marta@example.com` are employees. In development the login page
-lists them. Demo dates are relative to today; `mix ecto.reset` starts over.
+`javier@` and `marta@example.com` are employees. In development and in the live
+demo the login page lists them with a one-click sign-in button. Demo dates are
+relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 192 tests (1 doctest and 191 tests): working days and balances,
+`mix test` runs 206 tests (1 doctest and 205 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
-updates, and the API. `mix precommit` also checks for compiler warnings and
-formatting. GitHub Actions runs the same checks on every push and pull request.
+updates, the API and the demo mode. `mix precommit` also checks for compiler
+warnings and formatting. GitHub Actions runs the same checks on every push and pull
+request.
+
+## Deployment
+
+The demo runs on [Fly.io](https://fly.io), on one small machine in Frankfurt that
+stops when nobody is using it, with the database on [Neon](https://neon.com). Both
+are on their free plans. The settings are in [`fly.toml`](fly.toml), and the
+[`Dockerfile`](Dockerfile) comes from `mix phx.gen.release --docker`.
+
+With `DEMO_MODE=true` the app runs as a public demo: the login page lists the
+accounts with one-click sign-in, no email is sent (so there is no magic link), the
+accounts' email and password cannot be changed, and the data is reset once a day
+(`GestorAusencias.Demo.DailyReset`). A browser tab left in the background for
+5 minutes disconnects so the server and the database can stop.
+
+To deploy your own copy, change `app` and `PHX_HOST` in `fly.toml`, then run:
+
+```bash
+fly apps create YOUR_APP_NAME
+fly secrets set SECRET_KEY_BASE=$(mix phx.gen.secret)
+fly secrets set DATABASE_URL="postgresql://...?sslmode=require"
+fly deploy --ha=false
+```
+
+Migrations run on every deploy (`release_command` in `fly.toml`). When the database
+URL has `sslmode=require`, the connection uses SSL.
 
 ## Design notes
 

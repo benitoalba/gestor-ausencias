@@ -27,17 +27,19 @@
   default: true;
   prefersdark: false;
   color-scheme: "light";
+  /* White cards on a warm off-white page, with warm grey borders. */
   --color-base-100: oklch(100% 0 0);
-  --color-base-200: oklch(97.5% 0.004 264);
-  --color-base-300: oklch(92% 0.004 286.32);
-  --color-base-content: oklch(21% 0.006 285.885);
-  --color-primary: oklch(51% 0.19 268);
-  --color-primary-content: oklch(98% 0.01 268);
-  --color-secondary: oklch(55% 0.027 264.364);
-  --color-secondary-content: oklch(98% 0.002 247.839);
-  --color-accent: oklch(0% 0 0);
-  --color-accent-content: oklch(100% 0 0);
-  --color-neutral: oklch(44% 0.017 285.786);
+  --color-base-200: oklch(97.2% 0.005 80);
+  --color-base-300: oklch(91.5% 0.007 80);
+  --color-base-content: oklch(23% 0.025 262);
+  /* Dark navy for buttons and the logo; blue (accent) for what is active or new. */
+  --color-primary: oklch(27% 0.05 262);
+  --color-primary-content: oklch(98% 0.005 262);
+  --color-secondary: oklch(55% 0.02 262);
+  --color-secondary-content: oklch(98% 0 0);
+  --color-accent: oklch(51% 0.19 268);
+  --color-accent-content: oklch(98% 0.01 268);
+  --color-neutral: oklch(40% 0.02 262);
   --color-neutral-content: oklch(98% 0 0);
   --color-info: oklch(62% 0.214 259.815);
   --color-info-content: oklch(97% 0.014 254.604);
@@ -52,29 +54,29 @@
   --radius-box: 0.75rem;
   --size-selector: 0.21875rem;
   --size-field: 0.21875rem;
-  --border: 1.5px;
+  --border: 1px;
   --depth: 1;
   --noise: 0;
 }
 
-/* Dark theme: the same blue, lighter so text and buttons in it stay readable,
-   with dark text on filled buttons. Borders are lighter than the cards. */
+/* Dark theme: warm dark greys. Filled buttons turn light with dark text, and the
+   blue gets lighter so it stays readable. Borders are lighter than the cards. */
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: oklch(23% 0.014 268);
-  --color-base-200: oklch(19% 0.012 268);
-  --color-base-300: oklch(31% 0.016 268);
-  --color-base-content: oklch(94% 0.006 268);
-  --color-primary: oklch(68% 0.16 268);
-  --color-primary-content: oklch(20% 0.03 268);
-  --color-secondary: oklch(70% 0.02 264);
-  --color-secondary-content: oklch(20% 0.01 264);
-  --color-accent: oklch(95% 0 0);
-  --color-accent-content: oklch(15% 0 0);
-  --color-neutral: oklch(35% 0.015 268);
+  --color-base-100: oklch(23% 0.006 75);
+  --color-base-200: oklch(18.5% 0.005 75);
+  --color-base-300: oklch(31% 0.008 75);
+  --color-base-content: oklch(94% 0.006 85);
+  --color-primary: oklch(93% 0.01 85);
+  --color-primary-content: oklch(22% 0.02 262);
+  --color-secondary: oklch(70% 0.015 85);
+  --color-secondary-content: oklch(20% 0.01 85);
+  --color-accent: oklch(70% 0.15 268);
+  --color-accent-content: oklch(20% 0.03 268);
+  --color-neutral: oklch(35% 0.008 75);
   --color-neutral-content: oklch(96% 0 0);
   --color-info: oklch(70% 0.15 250);
   --color-info-content: oklch(20% 0.04 250);
@@ -89,7 +91,7 @@
   --radius-box: 0.75rem;
   --size-selector: 0.21875rem;
   --size-field: 0.21875rem;
-  --border: 1.5px;
+  --border: 1px;
   --depth: 1;
   --noise: 0;
 }

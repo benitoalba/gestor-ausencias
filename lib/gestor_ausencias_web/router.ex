@@ -66,6 +66,7 @@ defmodule GestorAusenciasWeb.Router do
     end
 
     post "/users/update-password", UserSessionController, :update_password
+    get "/cuadrante/exportar", CalendarExportController, :index
   end
 
   scope "/", GestorAusenciasWeb do

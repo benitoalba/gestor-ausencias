@@ -17,20 +17,31 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
         <div>
           <h1 class="text-2xl font-semibold tracking-tight">Mis ausencias</h1>
           <p id="approver" class="mt-1 text-sm text-base-content/60">
-            <%= if @approver do %>
-              Tus solicitudes las aprueba <span class="font-medium text-base-content">{User.display_name(@approver)}</span>.
-            <% else %>
-              No tienes responsable asignado: tus solicitudes quedarán pendientes hasta que Recursos Humanos te asigne uno.
+            <%= cond do %>
+              <% @approver -> %>
+                Tus solicitudes las aprueba <span class="font-medium text-base-content">{User.display_name(@approver)}</span>.
+              <% User.manager?(@current_scope.user) -> %>
+                Eres responsable del equipo: tus propias ausencias las gestiona Recursos Humanos.
+              <% true -> %>
+                No tienes responsable asignado: tus solicitudes quedarán pendientes hasta que Recursos Humanos te asigne uno.
             <% end %>
           </p>
         </div>
 
-        <nav class="join" aria-label="Año del saldo">
+        <nav
+          class="flex rounded-lg border border-base-300 bg-base-100 p-0.5"
+          aria-label="Año del saldo"
+        >
           <.link
             :for={year <- @years}
             id={"year-#{year}"}
             patch={~p"/ausencias?#{[anio: year]}"}
-            class={["btn join-item btn-sm", year == @year && "btn-active"]}
+            aria-current={year == @year && "true"}
+            class={[
+              "rounded-md px-3 py-1 text-sm font-medium transition",
+              year == @year && "bg-accent/10 text-accent",
+              year != @year && "text-base-content/60 hover:text-base-content"
+            ]}
           >
             {year}
           </.link>
@@ -81,7 +92,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
             <div
               :if={@preview}
               id="request-preview"
-              class="mb-4 rounded-lg bg-primary/5 p-3 text-sm ring-1 ring-primary/15"
+              class="mb-4 rounded-lg bg-accent/5 p-3 text-sm ring-1 ring-accent/15"
             >
               <p class="font-medium">
                 {days_label(@preview.working_days)} laborables

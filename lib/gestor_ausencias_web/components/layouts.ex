@@ -35,49 +35,46 @@ defmodule GestorAusenciasWeb.Layouts do
   slot :inner_block, required: true
 
   def app(assigns) do
+    assigns = assign(assigns, :nav_items, nav_items(assigns.current_scope))
+
     ~H"""
-    <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/90 backdrop-blur">
+    <header class="sticky top-0 z-30 border-b border-base-300 bg-base-200/85 backdrop-blur">
       <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8">
         <.link
+          id="home-link"
           navigate={if @current_scope, do: ~p"/ausencias", else: ~p"/users/log-in"}
           class="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
+          aria-label="Gestor de ausencias"
         >
-          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content shadow-sm">
-            <.icon name="hero-sun" class="size-5" />
+          <span
+            class="grid size-8 place-items-center rounded-lg bg-primary text-[13px] font-bold tracking-tight text-primary-content"
+            aria-hidden="true"
+          >
+            GA
           </span>
-          <span class="hidden lg:inline">Gestor de ausencias</span>
+          <%!-- Signed in, the menu needs the room until laptop width. --%>
+          <span class={[
+            "whitespace-nowrap",
+            if(@current_scope, do: "hidden lg:inline", else: "hidden sm:inline")
+          ]}>
+            Gestor de ausencias
+          </span>
         </.link>
 
-        <nav :if={@current_scope} class="flex items-center gap-1" aria-label="Principal">
+        <nav :if={@nav_items != []} class="hidden items-center gap-1 sm:flex" aria-label="Principal">
           <.nav_link
-            id="nav-requests"
-            navigate={~p"/ausencias"}
-            icon="hero-calendar-days"
-            active={@active == :requests}
+            :for={item <- @nav_items}
+            id={"nav-#{item.key}"}
+            navigate={item.path}
+            icon={item.icon}
+            active={@active == item.key}
           >
-            Mis ausencias
-          </.nav_link>
-          <.nav_link
-            id="nav-calendar"
-            navigate={~p"/cuadrante"}
-            icon="hero-table-cells"
-            active={@active == :calendar}
-          >
-            Cuadrante
-          </.nav_link>
-          <.nav_link
-            :if={User.manager?(@current_scope.user)}
-            id="nav-approvals"
-            navigate={~p"/aprobaciones"}
-            icon="hero-check-badge"
-            active={@active == :approvals}
-          >
-            Aprobaciones
+            {item.label}
           </.nav_link>
         </nav>
 
         <div class="ml-auto flex items-center gap-1 sm:gap-3">
-          <div :if={@current_scope} class="hidden items-center gap-2.5 md:flex">
+          <div :if={@current_scope} class="hidden items-center gap-2.5 lg:flex">
             <.avatar user={@current_scope.user} size={:sm} />
             <div class="leading-tight">
               <p id="current-user-name" class="text-sm font-medium">
@@ -92,7 +89,7 @@ defmodule GestorAusenciasWeb.Layouts do
             type="button"
             id="theme-toggle"
             phx-click={JS.dispatch("phx:toggle-theme")}
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-300/60 hover:text-base-content"
             title="Tema claro u oscuro"
           >
             <.icon name="hero-moon" class="size-5 dark:hidden" />
@@ -102,7 +99,7 @@ defmodule GestorAusenciasWeb.Layouts do
           <.link
             :if={@current_scope}
             href={~p"/users/settings"}
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-300/60 hover:text-base-content"
             title="Ajustes"
           >
             <.icon name="hero-cog-6-tooth" class="size-5" />
@@ -113,7 +110,7 @@ defmodule GestorAusenciasWeb.Layouts do
             href={~p"/users/log-out"}
             method="delete"
             id="log-out"
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-300/60 hover:text-base-content"
             title="Cerrar sesión"
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
@@ -125,6 +122,7 @@ defmodule GestorAusenciasWeb.Layouts do
 
     <main class={[
       "mx-auto px-4 py-8 sm:px-6 lg:px-8",
+      @nav_items != [] && "pb-28 sm:pb-8",
       @width == :narrow && "max-w-md",
       @width == :default && "max-w-5xl",
       @width == :wide && "max-w-7xl"
@@ -132,9 +130,50 @@ defmodule GestorAusenciasWeb.Layouts do
       {render_slot(@inner_block)}
     </main>
 
+    <%!-- On phones the sections move to a tab bar at the bottom, with labels. --%>
+    <nav
+      :if={@nav_items != []}
+      id="tab-bar"
+      class="fixed inset-x-0 bottom-0 z-30 flex border-t border-base-300 bg-base-100/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+      aria-label="Principal"
+    >
+      <.link
+        :for={item <- @nav_items}
+        id={"tab-#{item.key}"}
+        navigate={item.path}
+        aria-current={@active == item.key && "page"}
+        class={[
+          "flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium transition",
+          @active == item.key && "text-accent",
+          @active != item.key && "text-base-content/60"
+        ]}
+      >
+        <.icon name={item.icon} class="size-6" />
+        {item.label}
+      </.link>
+    </nav>
+
     <.flash_group flash={@flash} />
     """
   end
+
+  # The app's sections; "Aprobaciones" only for managers.
+  defp nav_items(%{user: %User{} = user}) do
+    [
+      %{key: :requests, label: "Mis ausencias", icon: "hero-calendar-days", path: ~p"/ausencias"},
+      %{key: :calendar, label: "Cuadrante", icon: "hero-table-cells", path: ~p"/cuadrante"},
+      User.manager?(user) &&
+        %{
+          key: :approvals,
+          label: "Aprobaciones",
+          icon: "hero-check-badge",
+          path: ~p"/aprobaciones"
+        }
+    ]
+    |> Enum.filter(& &1)
+  end
+
+  defp nav_items(_scope), do: []
 
   attr :navigate, :string, required: true
   attr :icon, :string, required: true
@@ -149,13 +188,13 @@ defmodule GestorAusenciasWeb.Layouts do
       navigate={@navigate}
       aria-current={@active && "page"}
       class={[
-        "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition",
-        @active && "bg-primary/10 text-primary",
-        !@active && "text-base-content/70 hover:bg-base-200 hover:text-base-content"
+        "flex items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition",
+        @active && "bg-accent/10 text-accent",
+        !@active && "text-base-content/70 hover:bg-base-300/60 hover:text-base-content"
       ]}
     >
       <.icon name={@icon} class="size-5" />
-      <span class="hidden sm:inline">{render_slot(@inner_block)}</span>
+      {render_slot(@inner_block)}
     </.link>
     """
   end

@@ -146,13 +146,13 @@ defmodule GestorAusenciasWeb.UserLive.Login do
     ~H"""
     <section
       id="demo-accounts"
-      class="rounded-box border border-dashed border-primary/40 bg-primary/5 p-5 text-sm"
+      class="rounded-box border border-dashed border-accent/40 bg-accent/5 p-5 text-sm"
     >
-      <h2 class="font-semibold text-primary">Cuentas de demostración</h2>
+      <h2 class="font-semibold text-accent">Cuentas de demostración</h2>
       <p class="mt-1 text-base-content/70">
         Entra con un clic, o escribe el correo con la contraseña <code class="font-mono font-medium">{Demo.password()}</code>.
       </p>
-      <ul class="mt-3 divide-y divide-primary/10">
+      <ul class="mt-3 divide-y divide-accent/10">
         <li :for={account <- Demo.accounts()} class="flex items-center justify-between gap-3 py-2">
           <div class="min-w-0">
             <p class="font-medium">
@@ -172,7 +172,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
             <.input type="hidden" name="user[email]" value={account.email} />
             <.input type="hidden" name="user[password]" value={Demo.password()} />
             <.button
-              class="btn btn-primary btn-soft btn-sm transition hover:-translate-y-px"
+              class="btn btn-accent btn-soft btn-sm transition hover:-translate-y-px"
               aria-label={"Entrar como #{account.name}"}
             >
               Entrar

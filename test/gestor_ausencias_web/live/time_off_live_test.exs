@@ -21,6 +21,13 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
     assert {:error, {:redirect, %{to: "/users/log-in"}}} = live(build_conn(), ~p"/ausencias")
   end
 
+  test "tells a manager without a manager that HR handles their absences", %{manager: manager} do
+    {:ok, view, _html} = build_conn() |> log_in_user(manager) |> live(~p"/ausencias")
+
+    assert has_element?(view, "#approver", "Eres responsable del equipo")
+    refute has_element?(view, "#approver", "No tienes responsable")
+  end
+
   test "shows the balance, who approves, and an empty list", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/ausencias")
 

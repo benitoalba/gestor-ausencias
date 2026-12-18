@@ -3,15 +3,17 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
   "Cuadrante del equipo": a month grid with one row per team member and
   one column per day. Approved absences are solid, pending ones striped.
 
-  Filters and the month live in the URL (`?mes=2027-02&empleado=3&tipo=vacaciones`),
-  so a filtered view can be bookmarked or shared. Every open calendar
-  reloads when a request in the team changes (Phoenix.PubSub).
+  Filters and the month live in the URL (`?mes=2027-02&empleado=3&tipo=vacaciones`,
+  read by `GestorAusenciasWeb.CalendarParams`), so a filtered view can be
+  bookmarked, shared or exported to CSV as it is. Every open calendar reloads
+  when a request in the team changes (Phoenix.PubSub).
   """
   use GestorAusenciasWeb, :live_view
 
   alias GestorAusencias.{Accounts, TimeOff}
   alias GestorAusencias.Accounts.User
   alias GestorAusencias.TimeOff.{AbsenceType, WorkingDays}
+  alias GestorAusenciasWeb.CalendarParams
 
   @impl true
   def render(assigns) do
@@ -58,59 +60,77 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
         <h2 id="calendar-month" class="text-lg font-semibold capitalize">
           {month_name(@month.month)} {@month.year}
         </h2>
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-2">
           <.link
-            id="prev-month"
-            patch={calendar_path(@month |> Date.shift(month: -1), @filters)}
-            class="btn btn-ghost btn-sm btn-square"
-            title="Mes anterior"
+            id="export-csv"
+            href={~p"/cuadrante/exportar?#{CalendarParams.query(@month, @filters)}"}
+            class="btn btn-sm"
+            title="Descargar las ausencias de este mes en CSV (Excel)"
           >
-            <.icon name="hero-chevron-left" class="size-5" />
-            <span class="sr-only">Mes anterior</span>
+            <.icon name="hero-arrow-down-tray" class="size-4" />
+            <span class="hidden sm:inline">Exportar</span>
+            <span class="sr-only sm:hidden">Exportar</span>
           </.link>
-          <.link
-            id="this-month"
-            patch={calendar_path(Date.beginning_of_month(@today), @filters)}
-            class="btn btn-ghost btn-sm"
-          >
-            Hoy
-          </.link>
-          <.link
-            id="next-month"
-            patch={calendar_path(@month |> Date.shift(month: 1), @filters)}
-            class="btn btn-ghost btn-sm btn-square"
-            title="Mes siguiente"
-          >
-            <.icon name="hero-chevron-right" class="size-5" />
-            <span class="sr-only">Mes siguiente</span>
-          </.link>
+          <div class="flex items-center gap-1">
+            <.link
+              id="prev-month"
+              patch={calendar_path(@month |> Date.shift(month: -1), @filters)}
+              class="btn btn-ghost btn-sm btn-square"
+              title="Mes anterior"
+            >
+              <.icon name="hero-chevron-left" class="size-5" />
+              <span class="sr-only">Mes anterior</span>
+            </.link>
+            <.link
+              id="this-month"
+              patch={calendar_path(Date.beginning_of_month(@today), @filters)}
+              class="btn btn-ghost btn-sm"
+            >
+              Hoy
+            </.link>
+            <.link
+              id="next-month"
+              patch={calendar_path(@month |> Date.shift(month: 1), @filters)}
+              class="btn btn-ghost btn-sm btn-square"
+              title="Mes siguiente"
+            >
+              <.icon name="hero-chevron-right" class="size-5" />
+              <span class="sr-only">Mes siguiente</span>
+            </.link>
+          </div>
         </div>
       </div>
 
-      <div class="mt-3 overflow-x-auto rounded-box border border-base-300 bg-base-100 shadow-sm">
+      <div
+        id="calendar-scroll"
+        phx-hook=".ScrollToToday"
+        data-month={Date.to_iso8601(@month)}
+        class="mt-3 overflow-x-auto rounded-box border border-base-300 bg-base-100 shadow-sm"
+      >
         <table id="team-calendar" class="w-full border-separate border-spacing-0 text-xs">
           <thead>
             <tr>
               <th
                 scope="col"
-                class="sticky left-0 z-10 min-w-44 border-b border-base-300 bg-base-100 px-4 py-2 text-left text-sm font-medium"
+                class="sticky left-0 z-10 border-b border-base-300 bg-base-100 px-3 py-2 text-left text-sm font-medium sm:min-w-40 sm:px-4"
               >
-                Persona
+                <span class="sr-only sm:not-sr-only">Persona</span>
               </th>
               <th
                 :for={day <- @days}
                 scope="col"
                 title={@holidays[day]}
+                data-today={day == @today}
                 class={[
-                  "min-w-7 border-b border-base-300 px-0 py-2 text-center font-normal",
+                  "min-w-6 border-b border-base-300 px-0 py-2 text-center font-normal",
                   !WorkingDays.working_day?(day, @holidays) && "bg-base-200 text-base-content/40",
-                  day == @today && "text-primary"
+                  day == @today && "text-accent"
                 ]}
               >
                 <span class="block text-[10px] uppercase">{weekday_letter(day)}</span>
                 <span class={[
                   "mx-auto mt-0.5 grid size-6 place-items-center rounded-full font-medium",
-                  day == @today && "bg-primary text-primary-content"
+                  day == @today && "bg-accent text-accent-content"
                 ]}>
                   {day.day}
                 </span>
@@ -128,11 +148,15 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
             <tr :for={member <- @rows} id={"row-#{member.id}"} class="group">
               <th
                 scope="row"
-                class="sticky left-0 z-10 border-b border-base-200 bg-base-100 px-4 py-1.5 text-left font-normal group-hover:bg-base-200/60"
+                title={User.display_name(member)}
+                class="sticky left-0 z-10 border-b border-base-200 bg-base-100 px-3 py-1.5 text-left font-normal group-hover:bg-base-200/60 sm:px-4"
               >
                 <span class="flex items-center gap-2.5">
                   <.avatar user={member} size={:sm} />
-                  <span class="truncate text-sm">{User.display_name(member)}</span>
+                  <%!-- On phones only the avatar shows, to leave room for the days. --%>
+                  <span class="sr-only sm:not-sr-only sm:truncate sm:text-sm">
+                    {User.display_name(member)}
+                  </span>
                 </span>
               </th>
               <td
@@ -140,7 +164,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
                 class={[
                   "border-b border-base-200 px-px py-1.5",
                   !WorkingDays.working_day?(day, @holidays) && "bg-base-200",
-                  day == @today && "bg-primary/5"
+                  day == @today && "bg-accent/5"
                 ]}
               >
                 <.cell
@@ -176,6 +200,23 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
           {date.day} {String.slice(month_name(date.month), 0, 3)} · {name}
         </span>
       </p>
+
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".ScrollToToday">
+        // When the month shown changes, scroll the grid so today is in view,
+        // with a few days before it. Live updates of the same month don't move it.
+        export default {
+          mounted() { this.scroll() },
+          updated() { if (this.el.dataset.month !== this.month) this.scroll() },
+          scroll() {
+            this.month = this.el.dataset.month
+            const today = this.el.querySelector("th[data-today]")
+            const names = this.el.querySelector("thead th")
+            this.el.scrollLeft = today
+              ? Math.max(0, today.offsetLeft - names.offsetWidth - today.offsetWidth * 3)
+              : 0
+          }
+        }
+      </script>
     </Layouts.app>
     """
   end
@@ -223,12 +264,8 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    month = parse_month(params["mes"], socket.assigns.today)
-
-    filters = %{
-      user_id: parse_member(params["empleado"], socket.assigns.team),
-      type: parse_type(params["tipo"])
-    }
+    month = CalendarParams.month(params, socket.assigns.today)
+    filters = CalendarParams.filters(params, socket.assigns.team)
 
     {:noreply,
      socket
@@ -240,10 +277,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
   @impl true
   def handle_event("filter", %{"filters" => params}, socket) do
-    filters = %{
-      user_id: parse_member(params["empleado"], socket.assigns.team),
-      type: parse_type(params["tipo"])
-    }
+    filters = CalendarParams.filters(params, socket.assigns.team)
 
     {:noreply, push_patch(socket, to: calendar_path(socket.assigns.month, filters))}
   end
@@ -301,15 +335,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
   ## URL params
 
   defp calendar_path(month, filters) do
-    params =
-      [
-        mes: Calendar.strftime(month, "%Y-%m"),
-        empleado: filters.user_id,
-        tipo: filters.type
-      ]
-      |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-
-    ~p"/cuadrante?#{params}"
+    ~p"/cuadrante?#{CalendarParams.query(month, filters)}"
   end
 
   defp filter_form(filters) do
@@ -320,33 +346,5 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
       },
       as: :filters
     )
-  end
-
-  defp parse_month(value, today) do
-    with value when is_binary(value) <- value,
-         [year, month] <- String.split(value, "-"),
-         {year, ""} <- Integer.parse(year),
-         {month, ""} <- Integer.parse(month),
-         {:ok, date} <- Date.new(year, month, 1) do
-      date
-    else
-      _ -> Date.beginning_of_month(today)
-    end
-  end
-
-  # Only ids of people in the user's team are accepted.
-  defp parse_member(value, team) do
-    with value when is_binary(value) <- value,
-         {id, ""} <- Integer.parse(value),
-         true <- Enum.any?(team, &(&1.id == id)) do
-      id
-    else
-      _ -> nil
-    end
-  end
-
-  # Compare with the known types instead of String.to_atom/1 on user input.
-  defp parse_type(value) do
-    Enum.find(AbsenceType.keys(), &(to_string(&1) == value))
   end
 end

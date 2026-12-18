@@ -102,4 +102,13 @@ defmodule GestorAusenciasWeb.CalendarLiveTest do
 
     assert has_element?(view, "#cell-#{ctx.bea.id}-2027-02-01[data-status=approved]")
   end
+
+  test "the export link keeps the month and filters on screen", ctx do
+    {:ok, view, _html} = live(ctx.conn, "/cuadrante?mes=2027-02&tipo=vacaciones")
+
+    assert has_element?(
+             view,
+             ~s(#export-csv[href="/cuadrante/exportar?mes=2027-02&tipo=vacaciones"])
+           )
+  end
 end

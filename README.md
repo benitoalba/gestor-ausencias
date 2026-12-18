@@ -32,6 +32,10 @@ rato, la primera carga tarda unos segundos mientras arranca el servidor.
   filtrable por persona y por tipo. Se actualiza en directo (Phoenix PubSub): cuando
   alguien pide o se aprueba una ausencia, cambia en todas las pantallas abiertas sin
   recargar.
+- **Exportar a CSV.** El botón *Exportar* del cuadrante descarga las ausencias del
+  mes, con los filtros aplicados, en un CSV que Excel en español abre bien
+  (separador `;`, UTF-8 con BOM y fechas dd/mm/aaaa). Incluye los días laborables de
+  cada ausencia y los que caen dentro de ese mes.
 - **API JSON.** `GET /api/time_off_requests` con token de tipo *Bearer* que cada
   persona crea en Ajustes. Un empleado ve sus solicitudes; un responsable, las de
   su equipo.
@@ -39,10 +43,14 @@ rato, la primera carga tarda unos segundos mientras arranca el servidor.
   (`phx.gen.auth`). No hay registro público: las cuentas las crea Recursos Humanos.
 - **Tema claro y oscuro.** Sigue el ajuste del sistema; el botón de la cabecera lo
   cambia y lo recuerda.
+- **En el móvil.** La navegación pasa a una barra en la parte de abajo y el cuadrante
+  se abre en el día de hoy.
 
 | Mis ausencias | Aprobaciones |
 | --- | --- |
 | ![Mis ausencias](docs/screenshots/mis-ausencias.png) | ![Aprobaciones](docs/screenshots/aprobaciones.png) |
+| **Tema oscuro** | **Inicio de sesión** |
+| ![Cuadrante en tema oscuro](docs/screenshots/cuadrante-oscuro.png) | ![Inicio de sesión con las cuentas de demostración](docs/screenshots/login.png) |
 
 ## Por qué
 
@@ -119,16 +127,16 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 209 tests: 1 doctest y 208 tests
+mix test         # 223 tests: 1 doctest y 222 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
 GitHub Actions hace las mismas comprobaciones en cada push y en cada pull request
 ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-Cubren el cálculo de días laborables y saldos, todas las validaciones, los
-permisos (un responsable solo revisa a su equipo), las tres pantallas en
-LiveView, incluidas las actualizaciones en directo, la API y el modo demo.
+Cubren el cálculo de días laborables y saldos, todas las validaciones, los permisos
+(un responsable solo revisa a su equipo), las tres pantallas en LiveView, incluidas
+las actualizaciones en directo, la API, la exportación a CSV y el modo demo.
 
 ## Despliegue
 
@@ -186,6 +194,7 @@ lib/gestor_ausencias/time_off/working_days.ex días laborables y festivos
 lib/gestor_ausencias/time_off/balance.ex      saldo por tipo y año
 lib/gestor_ausencias_web/live/                pantallas LiveView
 lib/gestor_ausencias_web/controllers/api/     API JSON
+lib/gestor_ausencias_web/calendar_csv.ex      exportación del cuadrante a CSV
 lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
 ```
 
@@ -197,7 +206,7 @@ lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
   de administración para Recursos Humanos.
 - No hay medios días, ni días que pasen al año siguiente, ni días extra por
   antigüedad.
-- Ideas: exportar a CSV y avisos por correo al aprobar o rechazar.
+- Ideas: avisos por correo al aprobar o rechazar.
 
 ---
 
@@ -229,12 +238,18 @@ takes a few seconds while the server starts.
 - **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
   person and type. It updates live over Phoenix PubSub when someone requests or
   gets an approval.
+- **CSV export**: the *Exportar* button on the calendar downloads the month's
+  absences, with the current filters, as a CSV that Excel in Spanish opens correctly
+  (`;` separator, UTF-8 with a BOM, dd/mm/yyyy dates). It lists each absence's
+  working days and how many of them fall in that month.
 - **JSON API**: `GET /api/time_off_requests` with a bearer token each user creates
   in Settings. Employees see their own requests; managers see their team's.
 - **Sign-in** with a password or an emailed magic link (`phx.gen.auth`). There is no
   public sign-up: HR creates the accounts.
 - **Light and dark themes**: follows the system setting; the header button switches
   and remembers it.
+- **On phones** the navigation moves to a bottom tab bar, and the calendar opens on
+  today.
 
 ## Running it
 
@@ -257,11 +272,11 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 209 tests (1 doctest and 208 tests): working days and balances,
+`mix test` runs 223 tests (1 doctest and 222 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
-updates, the API and the demo mode. `mix precommit` also checks for compiler
-warnings and formatting. GitHub Actions runs the same checks on every push and pull
-request.
+updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
+compiler warnings and formatting. GitHub Actions runs the same checks on every push
+and pull request.
 
 ## Deployment
 

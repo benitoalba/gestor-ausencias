@@ -71,6 +71,10 @@ if config_env() == :prod do
     ssl: ssl?,
     url: URI.to_string(%{database_uri | query: nil}),
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
+    # On a small shared CPU the first connections after start-up can take a few
+    # seconds, so let requests wait for them instead of failing.
+    queue_target: 5_000,
+    queue_interval: 10_000,
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
     socket_options: maybe_ipv6

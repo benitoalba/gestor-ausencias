@@ -1,7 +1,7 @@
 # Fly.io settings for the public demo: https://gestor-ausencias.fly.dev
 #
 # One small machine in Frankfurt, next to the Neon database. It stops when
-# nobody is using it and starts again on the next visit (a couple of
+# nobody is using it and starts again on the next visit (several
 # seconds), which keeps it within Fly's free monthly allowance.
 #
 # Secrets, set with `fly secrets set`: DATABASE_URL, SECRET_KEY_BASE.
@@ -9,6 +9,9 @@
 app = "gestor-ausencias"
 primary_region = "fra"
 kill_signal = "SIGTERM"
+
+# Disk space the machine can use when its 256 MB of memory runs out.
+swap_size_mb = 512
 
 [build]
 
@@ -20,7 +23,8 @@ kill_signal = "SIGTERM"
   PHX_HOST = "gestor-ausencias.fly.dev"
   PORT = "8080"
   DEMO_MODE = "true"
-  POOL_SIZE = "5"
+  # A few database connections are enough for the demo and open faster on start.
+  POOL_SIZE = "3"
 
 [http_service]
   internal_port = 8080

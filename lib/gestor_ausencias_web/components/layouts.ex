@@ -76,8 +76,8 @@ defmodule GestorAusenciasWeb.Layouts do
           </.nav_link>
         </nav>
 
-        <div :if={@current_scope} class="ml-auto flex items-center gap-1 sm:gap-3">
-          <div class="hidden items-center gap-2.5 md:flex">
+        <div class="ml-auto flex items-center gap-1 sm:gap-3">
+          <div :if={@current_scope} class="hidden items-center gap-2.5 md:flex">
             <.avatar user={@current_scope.user} size={:sm} />
             <div class="leading-tight">
               <p id="current-user-name" class="text-sm font-medium">
@@ -88,7 +88,19 @@ defmodule GestorAusenciasWeb.Layouts do
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            id="theme-toggle"
+            phx-click={JS.dispatch("phx:toggle-theme")}
+            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
+            title="Tema claro u oscuro"
+          >
+            <.icon name="hero-moon" class="size-5 dark:hidden" />
+            <.icon name="hero-sun" class="hidden size-5 dark:block" />
+            <span class="sr-only">Cambiar entre tema claro y oscuro</span>
+          </button>
           <.link
+            :if={@current_scope}
             href={~p"/users/settings"}
             class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-200 hover:text-base-content"
             title="Ajustes"
@@ -97,6 +109,7 @@ defmodule GestorAusenciasWeb.Layouts do
             <span class="sr-only">Ajustes</span>
           </.link>
           <.link
+            :if={@current_scope}
             href={~p"/users/log-out"}
             method="delete"
             id="log-out"

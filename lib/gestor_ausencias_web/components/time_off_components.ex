@@ -102,10 +102,21 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
     """
   end
 
-  defp status_classes(:pending), do: "bg-amber-50 text-amber-800 ring-amber-600/20"
-  defp status_classes(:approved), do: "bg-emerald-50 text-emerald-800 ring-emerald-600/20"
-  defp status_classes(:rejected), do: "bg-rose-50 text-rose-800 ring-rose-600/20"
-  defp status_classes(:cancelled), do: "bg-slate-100 text-slate-600 ring-slate-500/20"
+  defp status_classes(:pending),
+    do:
+      "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/25"
+
+  defp status_classes(:approved),
+    do:
+      "bg-emerald-50 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/25"
+
+  defp status_classes(:rejected),
+    do:
+      "bg-rose-50 text-rose-800 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/25"
+
+  defp status_classes(:cancelled),
+    do:
+      "bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-slate-400/10 dark:text-slate-400 dark:ring-slate-400/20"
 
   defp status_dot(:pending), do: "bg-amber-500"
   defp status_dot(:approved), do: "bg-emerald-500"
@@ -124,7 +135,14 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
     """
   end
 
-  @avatar_colors ~w(bg-sky-100 bg-violet-100 bg-emerald-100 bg-amber-100 bg-rose-100 bg-teal-100)
+  @avatar_colors [
+    "bg-sky-100 dark:bg-sky-400/20",
+    "bg-violet-100 dark:bg-violet-400/20",
+    "bg-emerald-100 dark:bg-emerald-400/20",
+    "bg-amber-100 dark:bg-amber-400/20",
+    "bg-rose-100 dark:bg-rose-400/20",
+    "bg-teal-100 dark:bg-teal-400/20"
+  ]
 
   @doc "Round avatar with the user's initials."
   attr :user, User, required: true
@@ -134,7 +152,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
     ~H"""
     <span
       class={[
-        "inline-grid shrink-0 place-items-center rounded-full font-semibold text-slate-700",
+        "inline-grid shrink-0 place-items-center rounded-full font-semibold text-slate-700 dark:text-slate-100",
         avatar_color(@user),
         @size == :sm && "size-7 text-[11px]",
         @size == :md && "size-9 text-xs"

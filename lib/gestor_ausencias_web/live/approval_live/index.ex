@@ -78,7 +78,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
             <div
               :if={item.overlaps != []}
               id={"#{dom_id}-overlaps"}
-              class="mt-3 flex gap-2.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20"
+              class="mt-3 flex gap-2.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/25"
             >
               <.icon name="hero-exclamation-triangle" class="mt-0.5 size-4 shrink-0" />
               <div>
@@ -114,7 +114,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                   name="decision"
                   value="rejected"
                   id={"#{dom_id}-reject"}
-                  class="btn btn-ghost text-rose-700 hover:bg-rose-50"
+                  class="btn btn-ghost text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-400/10"
                   phx-disable-with="Rechazando..."
                 >
                   <.icon name="hero-x-mark" class="size-4" /> Rechazar

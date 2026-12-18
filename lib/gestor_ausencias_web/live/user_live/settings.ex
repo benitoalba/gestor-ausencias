@@ -95,11 +95,13 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
         <div
           :if={@api_token}
           id="api-token"
-          class="space-y-2 rounded-box border border-amber-300 bg-amber-50 p-4 text-sm"
+          class="space-y-2 rounded-box border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-400/30 dark:bg-amber-400/10"
         >
-          <p class="font-medium text-amber-900">Cópialo ahora: por seguridad no lo volverás a ver.</p>
+          <p class="font-medium text-amber-900 dark:text-amber-200">
+            Cópialo ahora: por seguridad no lo volverás a ver.
+          </p>
           <code id="api-token-value" class="block break-all rounded bg-base-100 p-2 font-mono text-xs">{@api_token}</code>
-          <p class="text-amber-900/80">Ejemplo:</p>
+          <p class="text-amber-900/80 dark:text-amber-200/80">Ejemplo:</p>
           <code class="block break-all rounded bg-base-100 p-2 font-mono text-xs">
             curl -H "Authorization: Bearer {@api_token}" {url(~p"/api/time_off_requests")}
           </code>

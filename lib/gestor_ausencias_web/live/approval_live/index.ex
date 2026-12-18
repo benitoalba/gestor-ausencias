@@ -16,7 +16,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:approvals}>
       <div>
         <h1 class="text-2xl font-semibold tracking-tight">Aprobaciones</h1>
-        <p class="mt-1 text-sm text-base-content/60">
+        <p class="mt-1 text-sm text-base-content/65">
           Solicitudes de tu equipo pendientes de revisar.
           Se actualiza sola cuando alguien pide una ausencia.
         </p>
@@ -48,7 +48,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                 <.avatar user={item.request.user} />
                 <div>
                   <p class="font-medium">{User.display_name(item.request.user)}</p>
-                  <p class="text-sm text-base-content/60">
+                  <p class="text-sm text-base-content/65">
                     Pedida el {format_datetime(item.request.inserted_at)}
                   </p>
                 </div>
@@ -141,7 +141,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
           <ul id="recent" phx-update="stream" class="divide-y divide-base-300">
             <li
               id="recent-empty"
-              class="hidden only:block px-6 py-8 text-center text-sm text-base-content/60"
+              class="hidden only:block px-6 py-8 text-center text-sm text-base-content/65"
             >
               Todavía no has revisado ninguna solicitud.
             </li>
@@ -155,7 +155,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
               <span class="w-40">{format_range(request.start_date, request.end_date)}</span>
               <span class="w-32"><.type_badge type={request.type} /></span>
               <.status_badge status={request.status} />
-              <span :if={request.manager_comment} class="truncate text-base-content/60">
+              <span :if={request.manager_comment} class="truncate text-base-content/65">
                 “{request.manager_comment}”
               </span>
             </li>

@@ -45,4 +45,16 @@ defmodule GestorAusenciasWeb.LayoutsTest do
     assert html =~ "prefers-color-scheme: dark"
     refute html =~ ~s(data-theme="light")
   end
+
+  test "the browser tab shows the GA icon", %{conn: conn} do
+    html = conn |> get(~p"/users/log-in") |> html_response(200)
+    assert html =~ ~s(rel="icon" href="/images/favicon.svg")
+    assert html =~ ~s(rel="apple-touch-icon")
+
+    svg = build_conn() |> get(~p"/images/favicon.svg") |> response(200)
+    assert svg =~ ">GA</text>"
+
+    ico = build_conn() |> get(~p"/favicon.ico") |> response(200)
+    assert <<0, 0, 1, 0, 3, 0, _rest::binary>> = ico
+  end
 end

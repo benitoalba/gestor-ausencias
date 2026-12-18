@@ -21,7 +21,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
           id="demo-locked"
           class="flex gap-3 rounded-box border border-base-300 bg-base-200/60 p-4 text-sm"
         >
-          <.icon name="hero-lock-closed" class="mt-0.5 size-5 shrink-0 text-base-content/60" />
+          <.icon name="hero-lock-closed" class="mt-0.5 size-5 shrink-0 text-base-content/65" />
           <p class="text-base-content/70">
             En la demo pública no se pueden cambiar el correo ni la contraseña,
             para que las cuentas sigan funcionando para todo el mundo.

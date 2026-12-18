@@ -7,6 +7,10 @@
     <%!-- The app has its own dark theme: this keeps the Dark Reader extension from
           darkening it again on top. --%>
     <meta name="darkreader-lock" />
+    <%!-- The "GA" tile from the header. The SVG turns light when the browser is dark. --%>
+    <link rel="icon" href={~p"/favicon.ico"} sizes="32x32" />
+    <link rel="icon" href={~p"/images/favicon.svg"} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={~p"/images/apple-touch-icon.png"} />
     <.live_title default="Gestor de ausencias" suffix=" · Gestor de ausencias" phx-no-format>{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <%!-- Sets the light or dark theme before the page is drawn, so it never flashes.

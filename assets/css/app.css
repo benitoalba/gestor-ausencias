@@ -41,14 +41,16 @@
   --color-accent-content: oklch(98% 0.01 268);
   --color-neutral: oklch(40% 0.02 262);
   --color-neutral-content: oklch(98% 0 0);
-  --color-info: oklch(62% 0.214 259.815);
-  --color-info-content: oklch(97% 0.014 254.604);
+  /* Messages: info is the accent blue and error a deeper red, so their white text
+     stays readable (WCAG AA). */
+  --color-info: oklch(51% 0.19 268);
+  --color-info-content: oklch(98% 0.01 268);
   --color-success: oklch(70% 0.14 182.503);
   --color-success-content: oklch(98% 0.014 180.72);
   --color-warning: oklch(66% 0.179 58.318);
   --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
+  --color-error: oklch(52% 0.21 20);
+  --color-error-content: oklch(97% 0.015 12);
   --radius-selector: 0.25rem;
   --radius-field: 0.5rem;
   --radius-box: 0.75rem;
@@ -57,6 +59,8 @@
   --border: 1px;
   --depth: 1;
   --noise: 0;
+  /* How much of the text color goes into field borders: enough for 3:1. */
+  --field-border-mix: 50%;
 }
 
 /* Dark theme: warm dark greys. Filled buttons turn light with dark text, and the
@@ -94,6 +98,7 @@
   --border: 1px;
   --depth: 1;
   --noise: 0;
+  --field-border-mix: 40%;
 }
 
 /* Add variants based on LiveView classes */
@@ -108,6 +113,19 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* Contrast (WCAG AA) on top of daisyUI's defaults: secondary text, labels and
+   placeholders at 65% of the text color reach 4.5:1, and field borders reach 3:1.
+   A focused field keeps daisyUI's full-strength border and outline. */
+.label {
+  color: color-mix(in oklab, currentcolor 65%, transparent);
+}
+:is(input, textarea):not(:disabled)::placeholder {
+  color: color-mix(in oklab, currentcolor 65%, transparent);
+}
+:is(.input, .select, .textarea):not(:focus, :focus-within) {
+  --input-color: color-mix(in oklab, var(--color-base-content) var(--field-border-mix), #0000);
+}
 
 /* Pending absences in the team calendar ("cuadrante") are striped. */
 .pending-stripes {

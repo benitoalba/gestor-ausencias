@@ -16,7 +16,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
               Inicia sesión
             <% end %>
           </h1>
-          <p class="mt-2 text-sm text-base-content/60">
+          <p class="mt-2 text-sm text-base-content/65">
             <%= if @current_scope do %>
               Para cambiar datos sensibles de tu cuenta, vuelve a identificarte.
             <% else %>
@@ -62,7 +62,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
           </.form>
 
           <%= unless @public_demo? do %>
-            <div class="divider text-xs text-base-content/50">o sin contraseña</div>
+            <div class="divider text-xs text-base-content/65">o sin contraseña</div>
 
             <.form
               :let={f}
@@ -86,7 +86,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
             </.form>
           <% end %>
 
-          <p :if={local_mail_adapter?()} class="text-xs text-base-content/60">
+          <p :if={local_mail_adapter?()} class="text-xs text-base-content/65">
             En desarrollo los correos no se envían: los verás en <.link
               href="/dev/mailbox"
               class="font-medium underline"
@@ -157,11 +157,11 @@ defmodule GestorAusenciasWeb.UserLive.Login do
           <div class="min-w-0">
             <p class="font-medium">
               {account.name}
-              <span :if={account.role == :manager} class="font-normal text-base-content/60">
+              <span :if={account.role == :manager} class="font-normal text-base-content/65">
                 · responsable
               </span>
             </p>
-            <p class="truncate font-mono text-xs text-base-content/60">{account.email}</p>
+            <p class="truncate font-mono text-xs text-base-content/65">{account.email}</p>
           </div>
           <.form
             for={%{}}
@@ -180,7 +180,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
           </.form>
         </li>
       </ul>
-      <p :if={Demo.public?()} id="demo-reset-note" class="mt-3 text-xs text-base-content/60">
+      <p :if={Demo.public?()} id="demo-reset-note" class="mt-3 text-xs text-base-content/65">
         Es una demo pública: cada día los datos vuelven a su estado inicial.
       </p>
     </section>

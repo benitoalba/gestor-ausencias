@@ -22,7 +22,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="text-2xl font-semibold tracking-tight">Cuadrante del equipo</h1>
-          <p class="mt-1 flex items-center gap-2 text-sm text-base-content/60">
+          <p class="mt-1 flex items-center gap-2 text-sm text-base-content/65">
             <span class="relative flex size-2">
               <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
               <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
@@ -123,7 +123,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
                 data-today={day == @today}
                 class={[
                   "min-w-6 border-b border-base-300 px-0 py-2 text-center font-normal",
-                  !WorkingDays.working_day?(day, @holidays) && "bg-base-200 text-base-content/40",
+                  !WorkingDays.working_day?(day, @holidays) && "bg-base-200 text-base-content/65",
                   day == @today && "text-accent"
                 ]}
               >
@@ -137,7 +137,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
               </th>
               <th
                 scope="col"
-                class="border-b border-base-300 px-3 py-2 text-right font-medium text-base-content/60"
+                class="border-b border-base-300 px-3 py-2 text-right font-medium text-base-content/65"
                 title="Días laborables de ausencia este mes"
               >
                 Días
@@ -194,7 +194,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
         </span>
       </div>
 
-      <p :if={@month_holidays != []} id="month-holidays" class="mt-3 text-xs text-base-content/60">
+      <p :if={@month_holidays != []} id="month-holidays" class="mt-3 text-xs text-base-content/65">
         Festivos:
         <span :for={{date, name} <- @month_holidays} class="mr-3">
           {date.day} {String.slice(month_name(date.month), 0, 3)} · {name}
@@ -240,7 +240,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
       class={[
         "h-7 rounded-sm transition",
         type_color(@absence.type),
-        @absence.status == :pending && "pending-stripes opacity-70",
+        @absence.status == :pending && "pending-stripes opacity-85 dark:opacity-70",
         !@working_day && "opacity-30"
       ]}
     >

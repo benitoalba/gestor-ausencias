@@ -72,9 +72,10 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   ## Colours
 
-  # Cell colour of each absence type in the calendar and its legend.
+  # Cell colour of each absence type in the calendar and its legend. The light
+  # theme uses a darker sky so the blocks stand out from white cells at 3:1.
   @type_colors %{
-    vacaciones: "bg-sky-500",
+    vacaciones: "bg-sky-600 dark:bg-sky-500",
     asuntos_propios: "bg-violet-500"
   }
 
@@ -190,11 +191,11 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
     >
       <div class="flex items-center justify-between">
         <.type_badge type={@balance.type} />
-        <span class="text-xs text-base-content/60">{@balance.year}</span>
+        <span class="text-xs text-base-content/65">{@balance.year}</span>
       </div>
       <p class="mt-3 flex items-baseline gap-1.5">
         <span class="text-3xl font-semibold tracking-tight">{@balance.available}</span>
-        <span class="text-sm text-base-content/60">de {@balance.allowance} días disponibles</span>
+        <span class="text-sm text-base-content/65">de {@balance.allowance} días disponibles</span>
       </p>
       <div
         class="mt-3 flex h-2 overflow-hidden rounded-full bg-base-200"
@@ -212,7 +213,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
         >
         </div>
       </div>
-      <p class="mt-2 text-xs text-base-content/60">
+      <p class="mt-2 text-xs text-base-content/65">
         {days_label(@balance.approved)} aprobados · {days_label(@balance.pending)} pendientes
       </p>
     </div>
@@ -236,7 +237,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
         <.icon name={@icon} class="size-6 text-base-content/50" />
       </span>
       <h3 class="mt-4 text-sm font-semibold">{@title}</h3>
-      <p class="mt-1 text-sm text-base-content/60">{render_slot(@inner_block)}</p>
+      <p class="mt-1 text-sm text-base-content/65">{render_slot(@inner_block)}</p>
     </div>
     """
   end

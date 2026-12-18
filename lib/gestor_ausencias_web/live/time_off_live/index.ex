@@ -16,7 +16,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="text-2xl font-semibold tracking-tight">Mis ausencias</h1>
-          <p id="approver" class="mt-1 text-sm text-base-content/60">
+          <p id="approver" class="mt-1 text-sm text-base-content/65">
             <%= cond do %>
               <% @approver -> %>
                 Tus solicitudes las aprueba <span class="font-medium text-base-content">{User.display_name(@approver)}</span>.
@@ -40,7 +40,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
             class={[
               "rounded-md px-3 py-1 text-sm font-medium transition",
               year == @year && "bg-accent/10 text-accent",
-              year != @year && "text-base-content/60 hover:text-base-content"
+              year != @year && "text-base-content/65 hover:text-base-content"
             ]}
           >
             {year}
@@ -55,7 +55,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       <div class="mt-8 grid items-start gap-6 lg:grid-cols-5">
         <section class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2">
           <h2 class="text-base font-semibold">Solicitar ausencia</h2>
-          <p class="mt-1 text-sm text-base-content/60">
+          <p class="mt-1 text-sm text-base-content/65">
             Solo cuentan los días laborables: no los fines de semana ni los festivos.
           </p>
 
@@ -111,7 +111,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
         <section class="rounded-box border border-base-300 bg-base-100 shadow-sm lg:col-span-3">
           <div class="flex items-center justify-between border-b border-base-300 px-6 py-4">
             <h2 class="text-base font-semibold">Mis solicitudes</h2>
-            <span class="text-sm text-base-content/60">{@requests_count}</span>
+            <span class="text-sm text-base-content/65">{@requests_count}</span>
           </div>
 
           <ul id="requests" phx-update="stream" class="divide-y divide-base-300">

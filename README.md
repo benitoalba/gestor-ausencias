@@ -42,7 +42,8 @@ rato, la primera carga tarda unos segundos mientras arranca el servidor.
 - **Acceso.** Inicio de sesión con contraseña o con enlace mágico por correo
   (`phx.gen.auth`). No hay registro público: las cuentas las crea Recursos Humanos.
 - **Tema claro y oscuro.** Sigue el ajuste del sistema; el botón de la cabecera lo
-  cambia y lo recuerda.
+  cambia y lo recuerda. En los dos temas, textos y controles cumplen el contraste
+  AA de WCAG.
 - **En el móvil.** La navegación pasa a una barra en la parte de abajo y el cuadrante
   se abre en el día de hoy.
 
@@ -127,7 +128,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 223 tests: 1 doctest y 222 tests
+mix test         # 224 tests: 1 doctest y 223 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -247,7 +248,7 @@ takes a few seconds while the server starts.
 - **Sign-in** with a password or an emailed magic link (`phx.gen.auth`). There is no
   public sign-up: HR creates the accounts.
 - **Light and dark themes**: follows the system setting; the header button switches
-  and remembers it.
+  and remembers it. Text and controls meet WCAG AA contrast in both themes.
 - **On phones** the navigation moves to a bottom tab bar, and the calendar opens on
   today.
 
@@ -272,7 +273,7 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 223 tests (1 doctest and 222 tests): working days and balances,
+`mix test` runs 224 tests (1 doctest and 223 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
 compiler warnings and formatting. GitHub Actions runs the same checks on every push

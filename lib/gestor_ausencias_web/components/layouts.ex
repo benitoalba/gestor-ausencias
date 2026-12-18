@@ -80,7 +80,7 @@ defmodule GestorAusenciasWeb.Layouts do
               <p id="current-user-name" class="text-sm font-medium">
                 {User.display_name(@current_scope.user)}
               </p>
-              <p class="text-xs text-base-content/60">
+              <p class="text-xs text-base-content/65">
                 {if User.manager?(@current_scope.user), do: "Responsable", else: "Empleado/a"}
               </p>
             </div>
@@ -89,7 +89,7 @@ defmodule GestorAusenciasWeb.Layouts do
             type="button"
             id="theme-toggle"
             phx-click={JS.dispatch("phx:toggle-theme")}
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-300/60 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/65 transition hover:bg-base-300/60 hover:text-base-content"
             title="Tema claro u oscuro"
           >
             <.icon name="hero-moon" class="size-5 dark:hidden" />
@@ -99,7 +99,7 @@ defmodule GestorAusenciasWeb.Layouts do
           <.link
             :if={@current_scope}
             href={~p"/users/settings"}
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-300/60 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/65 transition hover:bg-base-300/60 hover:text-base-content"
             title="Ajustes"
           >
             <.icon name="hero-cog-6-tooth" class="size-5" />
@@ -110,7 +110,7 @@ defmodule GestorAusenciasWeb.Layouts do
             href={~p"/users/log-out"}
             method="delete"
             id="log-out"
-            class="rounded-lg p-2 text-base-content/60 transition hover:bg-base-300/60 hover:text-base-content"
+            class="rounded-lg p-2 text-base-content/65 transition hover:bg-base-300/60 hover:text-base-content"
             title="Cerrar sesión"
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-5" />
@@ -145,7 +145,7 @@ defmodule GestorAusenciasWeb.Layouts do
         class={[
           "flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium transition",
           @active == item.key && "text-accent",
-          @active != item.key && "text-base-content/60"
+          @active != item.key && "text-base-content/65"
         ]}
       >
         <.icon name={item.icon} class="size-6" />

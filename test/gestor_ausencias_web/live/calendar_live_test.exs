@@ -93,6 +93,11 @@ defmodule GestorAusenciasWeb.CalendarLiveTest do
     assert has_element?(view, "#calendar-month", "#{month.year}")
   end
 
+  test "a month outside the calendar's range shows the current one", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/cuadrante?mes=99999999-01")
+    assert has_element?(view, "#calendar-month", "#{Date.utc_today().year}")
+  end
+
   test "updates live when a request is approved", ctx do
     request = request_fixture(ctx.bea)
     {:ok, view, _html} = live(ctx.conn, @february)

@@ -96,6 +96,18 @@ defmodule GestorAusenciasWeb.API.TimeOffRequestControllerTest do
     end
   end
 
+  describe "odd parameters" do
+    test "a year sent as a list is a 400", %{conn: conn, ana: ana} do
+      conn = conn |> authed(ana) |> get(~p"/api/time_off_requests?year[]=2027")
+      assert %{"error" => "year debe ser" <> _} = json_response(conn, 400)
+    end
+
+    test "an id too large for the database is a 404", %{conn: conn, ana: ana} do
+      conn = conn |> authed(ana) |> get(~p"/api/time_off_requests/99999999999999999999")
+      assert %{"error" => _} = json_response(conn, 404)
+    end
+  end
+
   describe "GET /api/time_off_requests/:id" do
     test "returns a visible request", %{conn: conn, ana: ana} do
       request = request_fixture(ana)

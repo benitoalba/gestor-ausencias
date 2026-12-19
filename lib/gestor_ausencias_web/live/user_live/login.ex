@@ -122,7 +122,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
 
   def handle_event("submit_magic", _params, socket) when socket.assigns.public_demo? do
     {:noreply,
-     put_flash(socket, :error, "En la demo no se envían correos: entra con contraseña.")}
+     put_toast(socket, :error, "En la demo no se envían correos: entra con contraseña.")}
   end
 
   def handle_event("submit_magic", %{"user" => %{"email" => email}}, socket) do
@@ -137,7 +137,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
 
     {:noreply,
      socket
-     |> put_flash(:info, info)
+     |> put_toast(:info, info)
      |> push_navigate(to: ~p"/users/log-in")}
   end
 

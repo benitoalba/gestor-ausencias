@@ -69,6 +69,15 @@ defmodule GestorAusencias.TimeOffTest do
       assert message =~ "mismo año"
     end
 
+    test "rejects years whose holidays are not configured yet", %{scope: scope} do
+      # 25 December 2028 is a Monday: it would count as a working day.
+      attrs = %{type: :vacaciones, start_date: ~D[2028-12-25], end_date: ~D[2028-12-25]}
+
+      assert {:error, changeset} = create(scope, attrs)
+
+      assert "todavía no se pueden pedir ausencias para 2028" in errors_on(changeset).start_date
+    end
+
     test "rejects a period without working days", %{scope: scope} do
       # Saturday and Sunday
       attrs = %{type: :vacaciones, start_date: ~D[2027-02-06], end_date: ~D[2027-02-07]}
@@ -195,6 +204,17 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert "se solapa con otra solicitud tuya pendiente o aprobada" in errors_on(changeset).start_date
     end
+  end
+
+  test "a failed request doesn't undo the transaction it runs in", %{scope: scope} do
+    # Demo.reset!/1 creates its requests inside one transaction and skips the invalid ones.
+    attrs = %{type: :vacaciones, start_date: ~D[2027-02-06], end_date: ~D[2027-02-07]}
+
+    assert {:ok, :done} =
+             Repo.transact(fn ->
+               assert {:error, _changeset} = create(scope, attrs)
+               {:ok, :done}
+             end)
   end
 
   describe "list_balances/2" do

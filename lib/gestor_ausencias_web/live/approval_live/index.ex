@@ -53,11 +53,11 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                   </p>
                 </div>
               </div>
-              <div class="text-right">
+              <div class="sm:text-right">
                 <p class="font-medium">
                   {format_range(item.request.start_date, item.request.end_date)}
                 </p>
-                <div class="mt-1 flex items-center justify-end gap-3 text-sm text-base-content/70">
+                <div class="mt-1 flex items-center gap-3 text-sm text-base-content/70 sm:justify-end">
                   <.type_badge type={item.request.type} />
                   <span>{days_label(item.request.working_days)}</span>
                 </div>
@@ -71,7 +71,8 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
             <div class="mt-3 flex flex-wrap gap-2 text-sm">
               <span class="rounded-lg bg-base-200 px-2.5 py-1">
                 Saldo de {String.downcase(type_label(item.request.type))} en {item.balance.year}:
-                <span class="font-medium">{item.balance.available} días</span> tras esta solicitud
+                <span class="font-medium">{days_label(item.balance.available)}</span>
+                tras esta solicitud
               </span>
             </div>
 
@@ -94,16 +95,18 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
             </div>
 
             <.form
-              for={@review_form}
+              for={item.form}
               id={"#{dom_id}-form"}
+              phx-change="draft"
               phx-submit="review"
               class="mt-4 border-t border-base-300 pt-4"
             >
               <input type="hidden" name="request_id" value={item.request.id} />
               <.input
-                field={@review_form[:manager_comment]}
+                field={item.form[:manager_comment]}
                 id={"#{dom_id}-comment"}
                 type="textarea"
+                phx-debounce="300"
                 rows="2"
                 label="Comentario para el empleado"
                 placeholder="Obligatorio si la rechazas"
@@ -114,7 +117,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                   name="decision"
                   value="rejected"
                   id={"#{dom_id}-reject"}
-                  class="btn btn-ghost text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-400/10"
+                  class="btn border-current bg-transparent text-rose-700 shadow-none hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-400/10"
                   phx-disable-with="Rechazando..."
                 >
                   <.icon name="hero-x-mark" class="size-4" /> Rechazar
@@ -155,7 +158,10 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
               <span class="w-40">{format_range(request.start_date, request.end_date)}</span>
               <span class="w-32"><.type_badge type={request.type} /></span>
               <.status_badge status={request.status} />
-              <span :if={request.manager_comment} class="truncate text-base-content/65">
+              <span
+                :if={request.manager_comment}
+                class="min-w-0 wrap-anywhere text-base-content/65"
+              >
                 “{request.manager_comment}”
               </span>
             </li>
@@ -173,15 +179,20 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     {:ok,
      socket
      |> assign(:page_title, "Aprobaciones")
-     |> assign(:review_form, to_form(%{"manager_comment" => ""}))
+     |> assign(:drafts, %{})
      |> load()}
   end
 
   @impl true
+  def handle_event("draft", params, socket) do
+    {:noreply, save_draft(socket, params)}
+  end
+
   def handle_event("review", %{"request_id" => id, "decision" => decision} = params, socket)
       when decision in ["approved", "rejected"] do
     decision = String.to_existing_atom(decision)
     attrs = %{"manager_comment" => params["manager_comment"]}
+    socket = save_draft(socket, params)
 
     case TimeOff.review_request(socket.assigns.current_scope, id, decision, attrs) do
       {:ok, request} ->
@@ -189,16 +200,16 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
 
         {:noreply,
          socket
-         |> put_flash(:info, "Solicitud de #{User.display_name(request.user)} #{verb}.")
+         |> put_toast(:info, "Solicitud de #{User.display_name(request.user)} #{verb}.")
          |> load()}
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, socket |> put_flash(:error, error_message(changeset)) |> load()}
+        {:noreply, socket |> put_toast(:error, error_message(changeset)) |> load()}
     end
   end
 
   def handle_event("review", _params, socket) do
-    {:noreply, put_flash(socket, :error, "Elige aprobar o rechazar.")}
+    {:noreply, put_toast(socket, :error, "Elige aprobar o rechazar.")}
   end
 
   # Someone in the team created, cancelled or got a decision on a request.
@@ -207,22 +218,33 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     {:noreply, load(socket)}
   end
 
+  # Comments being written, by request id. `load/1` draws every card again when
+  # anything changes in the team, and without this it would empty them.
+  defp save_draft(socket, %{"request_id" => id, "manager_comment" => comment}) do
+    update(socket, :drafts, &Map.put(&1, id, comment))
+  end
+
+  defp save_draft(socket, _params), do: socket
+
   defp load(socket) do
     scope = socket.assigns.current_scope
     pending = TimeOff.list_pending_reviews(scope)
     overlaps = TimeOff.team_overlaps(scope, pending)
+    drafts = Map.take(socket.assigns.drafts, Enum.map(pending, &to_string(&1.id)))
 
     items =
       Enum.map(pending, fn request ->
         %{
           id: request.id,
           request: request,
+          form: to_form(%{"manager_comment" => drafts[to_string(request.id)]}),
           overlaps: Map.fetch!(overlaps, request.id),
           balance: TimeOff.balance_for_review(scope, request)
         }
       end)
 
     socket
+    |> assign(:drafts, drafts)
     |> assign(:pending_count, length(items))
     |> stream(:pending, items, reset: true)
     |> stream(:recent, TimeOff.list_recent_reviews(scope), reset: true)

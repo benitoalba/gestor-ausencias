@@ -66,6 +66,86 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
              TimeOff.list_own_requests(Scope.for_user(ctx.ana))
   end
 
+  # put_submitter/2 sends the name and value of the button itself, as a browser does.
+  test "the Rechazar button rejects, also after approving another request", ctx do
+    approved = request_fixture(ctx.bea)
+    rejected = request_fixture(ctx.ana)
+    {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+
+    view
+    |> form("#pending-#{approved.id}-form")
+    |> put_submitter("#pending-#{approved.id}-approve")
+    |> render_submit()
+
+    view
+    |> form("#pending-#{rejected.id}-form", %{"manager_comment" => "Coincide con la entrega"})
+    |> put_submitter("#pending-#{rejected.id}-reject")
+    |> render_submit()
+
+    assert has_element?(view, "#recent-#{approved.id}", "Aprobada")
+    assert has_element?(view, "#recent-#{rejected.id}", "Rechazada")
+    assert has_element?(view, "#recent-#{rejected.id}", "Coincide con la entrega")
+    assert has_element?(view, "#flash-info", "Solicitud de Ana Ruiz rechazada")
+
+    assert [%{status: :rejected, manager_comment: "Coincide con la entrega"}] =
+             TimeOff.list_own_requests(Scope.for_user(ctx.ana))
+  end
+
+  test "only the latest message is on screen", ctx do
+    first = request_fixture(ctx.bea)
+    second = request_fixture(ctx.ana)
+    {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+
+    view
+    |> form("#pending-#{first.id}-form")
+    |> put_submitter("#pending-#{first.id}-approve")
+    |> render_submit()
+
+    # "Solicitud de Bea Torres aprobada" must not stay next to this error.
+    reject = fn comment ->
+      view
+      |> form("#pending-#{second.id}-form", %{"manager_comment" => comment})
+      |> put_submitter("#pending-#{second.id}-reject")
+      |> render_submit()
+    end
+
+    reject.("")
+    assert has_element?(view, "#flash-error", "Indica el motivo del rechazo")
+    refute has_element?(view, "#flash-info")
+
+    reject.("Sin cobertura")
+    assert has_element?(view, "#flash-info", "rechazada")
+    refute has_element?(view, "#flash-error")
+  end
+
+  test "a comment being written survives other changes in the team", ctx do
+    request = request_fixture(ctx.ana)
+    {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+
+    view
+    |> form("#pending-#{request.id}-form", %{"manager_comment" => "A medio escribir"})
+    |> render_change()
+
+    other = request_fixture(ctx.bea)
+    assert has_element?(view, "#pending-#{other.id}")
+    assert has_element?(view, "#pending-#{request.id}-comment", "A medio escribir")
+    refute has_element?(view, "#pending-#{other.id}-comment", "A medio escribir")
+  end
+
+  test "a comment that is too long is kept, to shorten it", ctx do
+    request = request_fixture(ctx.ana)
+    {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+    comment = String.duplicate("a", 501)
+
+    view
+    |> form("#pending-#{request.id}-form", %{"manager_comment" => comment})
+    |> put_submitter("#pending-#{request.id}-reject")
+    |> render_submit()
+
+    assert has_element?(view, "#flash-error")
+    assert has_element?(view, "#pending-#{request.id}-comment", comment)
+  end
+
   test "rejecting without a reason shows an error and keeps the request pending", ctx do
     request = request_fixture(ctx.ana)
     {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")

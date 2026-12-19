@@ -91,9 +91,15 @@ defmodule GestorAusencias.TimeOff do
     * `:today` - override today's date (for tests).
   """
   def create_request(%Scope{} = scope, attrs, opts \\ []) do
-    scope
-    |> build_request_changeset(attrs, opts)
-    |> Repo.insert()
+    in_transaction(fn ->
+      # Two requests sent at once would both read the same balance, so each
+      # one waits for the user's row before checking it.
+      Repo.one!(from u in User, where: u.id == ^scope.user.id, select: u.id, lock: "FOR UPDATE")
+
+      scope
+      |> build_request_changeset(attrs, opts)
+      |> Repo.insert(mode: :savepoint)
+    end)
     |> broadcast(:created)
   end
 
@@ -106,12 +112,22 @@ defmodule GestorAusencias.TimeOff do
 
   @doc "Cancels one of the user's own pending requests."
   def cancel_request(%Scope{user: user}, request_id) do
-    request = Repo.get_by!(Request, id: request_id, user_id: user.id)
-
-    request
-    |> Request.cancel_changeset()
-    |> Repo.update()
+    in_transaction(fn ->
+      from(r in Request, where: r.id == ^request_id and r.user_id == ^user.id, lock: "FOR UPDATE")
+      |> Repo.one!()
+      |> Request.cancel_changeset()
+      |> Repo.update()
+    end)
     |> broadcast(:cancelled)
+  end
+
+  # Runs `fun` in a transaction, so the row it locks stays locked until the
+  # change is saved, and returns its result. An invalid changeset is a normal
+  # result, not a reason to roll back: `Demo.reset!/1` calls this inside its
+  # own transaction and goes on after a request it can't create.
+  defp in_transaction(fun) do
+    {:ok, result} = Repo.transact(fn -> {:ok, fun.()} end)
+    result
   end
 
   defp active_requests_of(user_id) do
@@ -183,21 +199,24 @@ defmodule GestorAusencias.TimeOff do
   @doc """
   Approves (`:approved`) or rejects (`:rejected`) a pending request.
 
+  Only the first decision counts: the request is locked while it is reviewed,
+  so one that arrives at the same moment finds it no longer pending.
+
   Raises `Ecto.NoResultsError` if the request doesn't belong to one of
   the manager's direct reports, which Phoenix turns into a 404.
   """
   def review_request(%Scope{user: manager}, request_id, decision, attrs \\ %{})
       when decision in [:approved, :rejected] do
-    request =
+    in_transaction(fn ->
       from(r in Request,
         join: u in assoc(r, :user),
-        where: r.id == ^request_id and u.manager_id == ^manager.id
+        where: r.id == ^request_id and u.manager_id == ^manager.id,
+        lock: fragment("FOR UPDATE OF ?", r)
       )
       |> Repo.one!()
-
-    request
-    |> Request.review_changeset(decision, attrs, manager)
-    |> Repo.update()
+      |> Request.review_changeset(decision, attrs, manager)
+      |> Repo.update()
+    end)
     |> broadcast(decision)
   end
 

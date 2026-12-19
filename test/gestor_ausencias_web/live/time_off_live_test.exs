@@ -45,7 +45,7 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
     |> form("#request-form", request: %{type: "vacaciones", start_date: day, end_date: day})
     |> render_change()
 
-    assert has_element?(view, "#request-preview", "1 día laborables")
+    assert has_element?(view, "#request-preview", "1 día laborable")
     assert has_element?(view, "#request-preview", "Te quedarán 22 días")
   end
 
@@ -88,6 +88,46 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
 
     assert has_element?(view, "#requests-#{request.id}-status", "Cancelada")
     refute has_element?(view, "#requests-#{request.id}-cancel")
+  end
+
+  test "uses the singular for one day", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/ausencias")
+
+    day = next_week()
+    request = %{type: "asuntos_propios", start_date: day, end_date: day}
+    view |> form("#request-form", request: request) |> render_change()
+
+    assert has_element?(view, "#request-preview", "1 día laborable")
+    refute has_element?(view, "#request-preview", "1 día laborables")
+
+    assert has_element?(
+             view,
+             "#request-preview",
+             "Te quedará 1 día de asuntos propios en #{day.year}"
+           )
+  end
+
+  test "ignores an invalid year in the URL", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/ausencias?#{[anio: ["2027"]]}")
+    assert has_element?(view, "#year-#{Date.utc_today().year}[aria-current]")
+  end
+
+  test "a rejection replaces the earlier approval message", ctx do
+    approved = request_fixture(ctx.employee)
+
+    rejected =
+      request_fixture(ctx.employee, start_date: ~D[2027-03-01], end_date: ~D[2027-03-02])
+
+    {:ok, view, _html} = live(ctx.conn, ~p"/ausencias")
+    scope = Scope.for_user(ctx.manager)
+
+    {:ok, _} = TimeOff.review_request(scope, approved.id, :approved)
+    assert has_element?(view, "#flash-info", "ha aprobado")
+
+    {:ok, _} = TimeOff.review_request(scope, rejected.id, :rejected, %{manager_comment: "No"})
+    assert has_element?(view, "#flash-error", "ha rechazado")
+    refute has_element?(view, "#flash-info")
+    assert has_element?(view, "#requests-#{rejected.id}-status", "Rechazada")
   end
 
   test "updates live when the manager approves", ctx do

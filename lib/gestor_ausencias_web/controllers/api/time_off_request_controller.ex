@@ -26,8 +26,11 @@ defmodule GestorAusenciasWeb.API.TimeOffRequestController do
     end
   end
 
+  # The largest id PostgreSQL can hold (bigint): a larger one can't be queried.
+  @max_id 9_223_372_036_854_775_807
+
   def show(conn, %{"id" => id}) do
-    with {id, ""} <- Integer.parse(id),
+    with {id, ""} when id in 1..@max_id <- Integer.parse(id),
          %Request{} = request <- TimeOff.get_visible_request(conn.assigns.current_scope, id) do
       render(conn, :show, request: request)
     else
@@ -56,7 +59,7 @@ defmodule GestorAusenciasWeb.API.TimeOffRequestController do
   defp parse_year(nil), do: {:ok, nil}
 
   defp parse_year(year) do
-    case Integer.parse(year) do
+    case is_binary(year) && Integer.parse(year) do
       {year, ""} when year in 2000..2100 -> {:ok, year}
       _ -> {:error, "year debe ser un año, por ejemplo 2027"}
     end

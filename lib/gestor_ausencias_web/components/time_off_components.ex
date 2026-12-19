@@ -61,6 +61,10 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
   def days_label(1), do: "1 día"
   def days_label(days), do: "#{days} días"
 
+  @doc ~S|With an adjective that agrees: "1 día laborable" / "5 días laborables"|
+  def days_label(1, adjective), do: "1 día #{adjective}"
+  def days_label(days, adjective), do: "#{days} días #{adjective}s"
+
   ## Labels
 
   def status_label(:pending), do: "Pendiente"
@@ -200,7 +204,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
       <div
         class="mt-3 flex h-2 overflow-hidden rounded-full bg-base-200"
         role="img"
-        aria-label={"#{@balance.approved} días disfrutados, #{@balance.pending} pendientes de aprobar"}
+        aria-label={"#{days_label(@balance.approved, "aprobado")}, #{days_label(@balance.pending, "pendiente")} de aprobar"}
       >
         <div
           class={["h-full", type_color(@balance.type)]}
@@ -214,7 +218,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
         </div>
       </div>
       <p class="mt-2 text-xs text-base-content/65">
-        {days_label(@balance.approved)} aprobados · {days_label(@balance.pending)} pendientes
+        {days_label(@balance.approved, "aprobado")} · {days_label(@balance.pending, "pendiente")}
       </p>
     </div>
     """

@@ -128,7 +128,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 224 tests: 1 doctest y 223 tests
+mix test         # 239 tests: 1 doctest y 238 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -175,6 +175,10 @@ usa SSL.
   solicitud del 01/02/2027 al 05/02/2027"). Además, una restricción de exclusión de
   PostgreSQL (`EXCLUDE USING gist ... daterange WITH &&`) impide guardar dos
   ausencias solapadas aunque lleguen a la vez.
+- **Una sola decisión.** Aprobar, rechazar y cancelar bloquean la solicitud
+  (`SELECT ... FOR UPDATE`) mientras la cambian: si llegan dos a la vez, solo cuenta
+  la primera. Pedir bloquea al usuario, para que dos solicitudes simultáneas no
+  superen el saldo. Hay pruebas con conexiones reales a la base de datos.
 - **Los días se guardan al pedir.** Cada solicitud guarda sus días laborables. Si
   cambia la lista de festivos, las solicitudes antiguas no cambian.
 - **Permisos en el contexto.** Todas las funciones de `GestorAusencias.TimeOff`
@@ -202,7 +206,8 @@ lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
 ## Límites y siguientes pasos
 
 - Solo festivos nacionales, y solo de 2026 y 2027: hay que añadir cada año en la
-  configuración. Faltan los autonómicos y locales.
+  configuración, y hasta entonces no se pueden pedir ausencias para ese año. Faltan
+  los autonómicos y locales.
 - Las cuentas se crean con los datos de demostración o desde IEx; falta una pantalla
   de administración para Recursos Humanos.
 - No hay medios días, ni días que pasen al año siguiente, ni días extra por
@@ -273,7 +278,7 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 224 tests (1 doctest and 223 tests): working days and balances,
+`mix test` runs 239 tests (1 doctest and 238 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
 compiler warnings and formatting. GitHub Actions runs the same checks on every push
@@ -309,6 +314,10 @@ URL has `sslmode=require`, the connection uses SSL.
 - **Two guards against overlaps**: the changeset gives a clear message, and a
   PostgreSQL exclusion constraint on a `daterange` rejects overlapping rows even
   when two requests arrive at the same time.
+- **One decision per request**: approving, rejecting and cancelling lock the request
+  (`SELECT ... FOR UPDATE`) while they change it, so of two at the same moment only
+  the first counts. Creating a request locks the user, so two sent at once can't
+  exceed the balance. Both are tested on real database connections.
 - **Working days are stored** with each request, so changing the holiday list
   later does not rewrite history.
 - **Authorization lives in the context**: every `TimeOff` function takes the
@@ -319,5 +328,6 @@ URL has `sslmode=require`, the connection uses SSL.
 - **Pure modules**: `WorkingDays` and `Balance` have no database access and are
   easy to test.
 
-Limits: national holidays only, configured for 2026 and 2027; no HR admin screen;
-no half days, carry-over or seniority days.
+Limits: national holidays only, configured for 2026 and 2027 (absences can't be
+requested for a year until its holidays are added); no HR admin screen; no half days,
+carry-over or seniority days.

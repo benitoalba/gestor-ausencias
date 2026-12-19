@@ -116,10 +116,10 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
     socket =
       case Accounts.update_user_email(socket.assigns.current_scope.user, token) do
         {:ok, _user} ->
-          put_flash(socket, :info, "Correo cambiado.")
+          put_toast(socket, :info, "Correo cambiado.")
 
         {:error, _} ->
-          put_flash(
+          put_toast(
             socket,
             :error,
             "El enlace para cambiar el correo no es válido o ha caducado."
@@ -151,7 +151,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
   def handle_event(event, _params, socket)
       when event in ["update_email", "update_password"] and socket.assigns.public_demo? do
     {:noreply,
-     put_flash(socket, :error, "En la demo no se pueden cambiar el correo ni la contraseña.")}
+     put_toast(socket, :error, "En la demo no se pueden cambiar el correo ni la contraseña.")}
   end
 
   def handle_event("validate_email", params, socket) do
@@ -180,7 +180,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
         )
 
         info = "Te hemos enviado un enlace a la nueva dirección para confirmar el cambio."
-        {:noreply, socket |> put_flash(:info, info)}
+        {:noreply, socket |> put_toast(:info, info)}
 
       changeset ->
         {:noreply, assign(socket, :email_form, to_form(changeset, action: :insert))}

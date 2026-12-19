@@ -52,6 +52,8 @@ defmodule GestorAusenciasWeb do
     quote do
       use Phoenix.LiveView
 
+      import GestorAusenciasWeb.Toast
+
       unquote(html_helpers())
     end
   end

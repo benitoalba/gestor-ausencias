@@ -82,7 +82,7 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
     else
       {:ok,
        socket
-       |> put_flash(:error, "El enlace no es válido o ha caducado.")
+       |> put_toast(:error, "El enlace no es válido o ha caducado.")
        |> push_navigate(to: ~p"/users/log-in")}
     end
   end

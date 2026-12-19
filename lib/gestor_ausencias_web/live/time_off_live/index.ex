@@ -7,7 +7,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
 
   alias GestorAusencias.{Accounts, TimeOff}
   alias GestorAusencias.Accounts.User
-  alias GestorAusencias.TimeOff.AbsenceType
+  alias GestorAusencias.TimeOff.{AbsenceType, WorkingDays}
 
   @impl true
   def render(assigns) do
@@ -73,12 +73,14 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
                 type="date"
                 label="Desde"
                 min={Date.to_iso8601(@today)}
+                max={@last_day}
               />
               <.input
                 field={@form[:end_date]}
                 type="date"
                 label="Hasta"
                 min={Date.to_iso8601(@today)}
+                max={@last_day}
               />
             </div>
             <.input
@@ -95,10 +97,12 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
               class="mb-4 rounded-lg bg-accent/5 p-3 text-sm ring-1 ring-accent/15"
             >
               <p class="font-medium">
-                {days_label(@preview.working_days)} laborables
+                {days_label(@preview.working_days, "laborable")}
               </p>
               <p class="mt-0.5 text-base-content/70">
-                Te quedarán {@preview.remaining} días de {String.downcase(type_label(@preview.type))} en {@preview.year}.
+                {if @preview.remaining == 1, do: "Te quedará", else: "Te quedarán"} {days_label(
+                  @preview.remaining
+                )} de {String.downcase(type_label(@preview.type))} en {@preview.year}.
               </p>
             </div>
 
@@ -132,7 +136,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
                 </div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-base-content/70">
                   <.type_badge type={request.type} />
-                  <span>{days_label(request.working_days)} laborables</span>
+                  <span>{days_label(request.working_days, "laborable")}</span>
                 </div>
                 <p :if={request.employee_comment} class="mt-2 text-sm text-base-content/70">
                   “{request.employee_comment}”
@@ -170,12 +174,15 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
     if connected?(socket), do: TimeOff.subscribe_own_requests(scope)
 
     today = Date.utc_today()
+    # Absences can only be requested for years whose holidays are configured.
+    known_years = WorkingDays.years()
 
     {:ok,
      socket
      |> assign(:page_title, "Mis ausencias")
      |> assign(:today, today)
-     |> assign(:years, [today.year, today.year + 1])
+     |> assign(:last_day, "#{List.last(known_years)}-12-31")
+     |> assign(:years, [today.year | Enum.filter(known_years, &(&1 == today.year + 1))])
      |> assign(:approver, approver(scope.user))
      |> assign(:type_options, AbsenceType.options())
      |> assign_new_form()
@@ -199,7 +206,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       {:ok, request} ->
         {:noreply,
          socket
-         |> put_flash(
+         |> put_toast(
            :info,
            "Solicitud enviada: #{format_range(request.start_date, request.end_date)}."
          )
@@ -209,7 +216,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
          |> load_balances()}
 
       {:error, changeset} ->
-        {:noreply, assign_form(socket, changeset, action: :insert)}
+        {:noreply, socket |> clear_flash() |> assign_form(changeset, action: :insert)}
     end
   end
 
@@ -218,14 +225,14 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       {:ok, _request} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Solicitud cancelada.")
+         |> put_toast(:info, "Solicitud cancelada.")
          |> load_requests()
          |> load_balances()}
 
       {:error, _changeset} ->
         {:noreply,
          socket
-         |> put_flash(:error, "Esta solicitud ya no se puede cancelar.")
+         |> put_toast(:error, "Esta solicitud ya no se puede cancelar.")
          |> load_requests()}
     end
   end
@@ -236,8 +243,8 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
   def handle_info({:time_off, event, request}, socket) do
     socket =
       case event do
-        :approved -> put_flash(socket, :info, review_message(request, "ha aprobado"))
-        :rejected -> put_flash(socket, :error, review_message(request, "ha rechazado"))
+        :approved -> put_toast(socket, :info, review_message(request, "ha aprobado"))
+        :rejected -> put_toast(socket, :error, review_message(request, "ha rechazado"))
         _ -> socket
       end
 
@@ -299,9 +306,6 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
   end
 
   defp parse_year(value, allowed) do
-    case Integer.parse(value || "") do
-      {year, ""} -> if year in allowed, do: year, else: hd(allowed)
-      _ -> hd(allowed)
-    end
+    Enum.find(allowed, hd(allowed), &(to_string(&1) == value))
   end
 end

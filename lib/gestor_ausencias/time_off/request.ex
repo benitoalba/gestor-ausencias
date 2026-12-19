@@ -55,6 +55,7 @@ defmodule GestorAusencias.TimeOff.Request do
     |> validate_required([:type, :start_date, :end_date])
     |> validate_length(:employee_comment, max: 500)
     |> validate_not_in_past(today)
+    |> validate_year_with_holidays(holidays)
     |> validate_date_order()
     |> validate_same_year()
     |> put_working_days(holidays)
@@ -112,6 +113,15 @@ defmodule GestorAusencias.TimeOff.Request do
       if Date.before?(start_date, today),
         do: [start_date: "no puede ser una fecha pasada"],
         else: []
+    end)
+  end
+
+  # Without that year's holidays, they would count as working days.
+  defp validate_year_with_holidays(changeset, holidays) do
+    validate_change(changeset, :start_date, fn :start_date, %Date{year: year} ->
+      if year in WorkingDays.years(holidays) or changeset.errors[:start_date],
+        do: [],
+        else: [start_date: {"todavía no se pueden pedir ausencias para %{year}", year: year}]
     end)
   end
 
@@ -207,10 +217,13 @@ defmodule GestorAusencias.TimeOff.Request do
     %Balance{available: available} = Balance.compute(type, year, active_requests)
 
     if days > available do
+      left =
+        if available == 1, do: "solo te queda 1 día", else: "solo te quedan %{available} días"
+
       add_error(
         changeset,
         :end_date,
-        "solo te quedan %{available} días de %{type} en %{year} y esta solicitud ocupa %{days}",
+        left <> " de %{type} en %{year} y esta solicitud ocupa %{days}",
         available: max(available, 0),
         type: String.downcase(AbsenceType.label(type)),
         year: year,

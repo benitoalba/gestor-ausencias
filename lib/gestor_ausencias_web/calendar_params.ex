@@ -4,8 +4,9 @@ defmodule GestorAusenciasWeb.CalendarParams do
   and `tipo` (an absence type). The calendar page and its CSV export both read
   them here, so the export always matches what the page shows.
 
-  Bad or foreign values are ignored: an unknown month falls back to the
-  current one, and only ids of people in the user's team are accepted.
+  Bad or foreign values are ignored: an unknown month, or one outside
+  2000-2100, falls back to the current one, and only ids of people in the
+  user's team are accepted.
   """
 
   alias GestorAusencias.TimeOff.AbsenceType
@@ -14,7 +15,7 @@ defmodule GestorAusenciasWeb.CalendarParams do
   def month(params, %Date{} = today) do
     with value when is_binary(value) <- params["mes"],
          [year, month] <- String.split(value, "-"),
-         {year, ""} <- Integer.parse(year),
+         {year, ""} when year in 2000..2100 <- Integer.parse(year),
          {month, ""} <- Integer.parse(month),
          {:ok, date} <- Date.new(year, month, 1) do
       date

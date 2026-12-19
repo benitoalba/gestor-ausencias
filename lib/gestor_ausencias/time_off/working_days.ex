@@ -17,6 +17,11 @@ defmodule GestorAusencias.TimeOff.WorkingDays do
     |> Map.new()
   end
 
+  @doc "The years that have holidays configured, in order."
+  def years(holidays \\ holidays()) do
+    holidays |> Map.keys() |> Enum.map(& &1.year) |> Enum.uniq() |> Enum.sort()
+  end
+
   @doc "True on Saturdays and Sundays."
   def weekend?(%Date{} = date), do: Date.day_of_week(date) in [6, 7]
 

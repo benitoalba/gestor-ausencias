@@ -29,6 +29,12 @@ defmodule GestorAusenciasWeb.CalendarExportControllerTest do
     assert redirected_to(conn) == ~p"/users/log-in"
   end
 
+  test "signing in after an expired session opens the calendar, not the download", %{ana: ana} do
+    conn = get(build_conn(), ~p"/cuadrante/exportar?#{[mes: "2027-02", empleado: ana.id]}")
+
+    assert get_session(conn, :user_return_to) == "/cuadrante?empleado=#{ana.id}&mes=2027-02"
+  end
+
   test "downloads the team's absences of the month as a CSV file", %{conn: conn} do
     conn = get(conn, ~p"/cuadrante/exportar?mes=2027-02")
 

@@ -55,6 +55,30 @@ defmodule GestorAusenciasWeb.UserLive.SettingsTest do
       assert {:ok, %{id: id}} = GestorAusencias.Accounts.fetch_user_by_api_token(token)
       assert id == user.id
     end
+
+    test "a page left open asks to sign in again before creating one", %{conn: conn} do
+      # Recent enough to open the page (10 minutes), too old a moment later (20 minutes).
+      almost_expired = DateTime.add(DateTime.utc_now(:second), -9, :minute)
+      user = user_fixture()
+      conn = log_in_user(conn, user, token_authenticated_at: almost_expired)
+      {:ok, lv, _html} = live(conn, ~p"/users/settings")
+
+      # 15 minutes go by with the page open.
+      :sys.replace_state(lv.pid, fn state ->
+        update_in(
+          state.socket.assigns.current_scope.user.authenticated_at,
+          &DateTime.add(&1, -15, :minute)
+        )
+      end)
+
+      assert {:error, {:redirect, %{to: "/users/log-in"}}} =
+               lv |> element("#create-api-token") |> render_click()
+
+      refute GestorAusencias.Repo.get_by(GestorAusencias.Accounts.UserToken,
+               user_id: user.id,
+               context: "api-token"
+             )
+    end
   end
 
   describe "update email form" do

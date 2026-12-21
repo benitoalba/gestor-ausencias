@@ -302,10 +302,18 @@ defmodule GestorAusenciasWeb.UserAuth do
   end
 
   defp maybe_store_return_to(%{method: "GET"} = conn) do
-    put_session(conn, :user_return_to, current_path(conn))
+    put_session(conn, :user_return_to, return_path(conn))
   end
 
   defp maybe_store_return_to(conn), do: conn
+
+  # The CSV export is a download: going back to it would leave the browser on
+  # the login page, so go back to the calendar it exports.
+  defp return_path(%{path_info: ["cuadrante", "exportar"]} = conn) do
+    String.replace_prefix(current_path(conn), ~p"/cuadrante/exportar", ~p"/cuadrante")
+  end
+
+  defp return_path(conn), do: current_path(conn)
 
   @doc """
   Plug for the JSON API: authenticates `Authorization: Bearer <token>`

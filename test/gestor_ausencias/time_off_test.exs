@@ -54,6 +54,14 @@ defmodule GestorAusencias.TimeOffTest do
       assert "debe ser igual o posterior a la fecha de inicio" in errors_on(changeset).end_date
     end
 
+    test "gives one error for an end date in an earlier year", %{scope: scope} do
+      attrs = %{type: :vacaciones, start_date: ~D[2027-01-11], end_date: ~D[2026-12-30]}
+
+      assert {:error, changeset} = create(scope, attrs)
+
+      assert errors_on(changeset).end_date == ["debe ser igual o posterior a la fecha de inicio"]
+    end
+
     test "rejects dates in the past", %{scope: scope} do
       attrs = %{type: :vacaciones, start_date: ~D[2026-12-28], end_date: ~D[2027-01-05]}
 

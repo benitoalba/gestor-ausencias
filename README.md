@@ -128,7 +128,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 239 tests: 1 doctest y 238 tests
+mix test         # 254 tests: 1 doctest y 253 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -278,7 +278,7 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 239 tests (1 doctest and 238 tests): working days and balances,
+`mix test` runs 254 tests (1 doctest and 253 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
 compiler warnings and formatting. GitHub Actions runs the same checks on every push

@@ -17,11 +17,14 @@ defmodule GestorAusencias.Demo do
   The names are fictional and the emails use the reserved example.com domain.
   """
 
+  import Ecto.Query, only: [from: 2]
+
   require Logger
 
-  alias GestorAusencias.{Accounts, Repo, TimeOff}
+  alias GestorAusencias.{Accounts, LocalDate, Repo, TimeOff}
   alias GestorAusencias.Accounts.{Scope, User, UserToken}
   alias GestorAusencias.TimeOff.{Request, WorkingDays}
+  alias GestorAusenciasWeb.UserAuth
 
   @password "vacaciones2027"
 
@@ -51,7 +54,7 @@ defmodule GestorAusencias.Demo do
 
   Returns `:created` or `:exists`.
   """
-  def seed(today \\ Date.utc_today()) do
+  def seed(today \\ LocalDate.today()) do
     if Repo.get_by(User, email: @manager.email) do
       :exists
     else
@@ -63,19 +66,23 @@ defmodule GestorAusencias.Demo do
   @doc """
   Deletes every user and request, then creates the demo team again.
 
+  Pages left open by the deleted accounts are disconnected, so they go back to
+  the login page instead of failing on the next click.
+
   Only for the demo database: it removes all data.
   """
-  def reset!(today \\ Date.utc_today()) do
-    {:ok, :created} =
+  def reset!(today \\ LocalDate.today()) do
+    {:ok, sessions} =
       Repo.transact(fn ->
         Repo.delete_all(Request)
+        sessions = Repo.all(from t in UserToken, where: t.context == "session")
         Repo.delete_all(UserToken)
         Repo.delete_all(User)
         create_team!(today)
-        {:ok, :created}
+        {:ok, sessions}
       end)
 
-    :ok
+    UserAuth.disconnect_sessions(sessions)
   end
 
   @doc """
@@ -83,14 +90,14 @@ defmodule GestorAusencias.Demo do
 
   Returns `:fresh` (nothing to do), `:reset` or `:created`.
   """
-  def reset_if_stale!(today \\ Date.utc_today()) do
+  def reset_if_stale!(today \\ LocalDate.today()) do
     case Repo.get_by(User, email: @manager.email) do
       nil ->
         reset!(today)
         :created
 
       %User{inserted_at: created_at} ->
-        if Date.before?(DateTime.to_date(created_at), today) do
+        if Date.before?(LocalDate.from_utc(created_at), today) do
           reset!(today)
           :reset
         else

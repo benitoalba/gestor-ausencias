@@ -9,6 +9,7 @@ defmodule GestorAusencias.TimeOff.Request do
   import Ecto.Changeset
 
   alias GestorAusencias.Accounts.User
+  alias GestorAusencias.LocalDate
   alias GestorAusencias.TimeOff.{AbsenceType, Balance, WorkingDays}
 
   @statuses [:pending, :approved, :rejected, :cancelled]
@@ -40,13 +41,13 @@ defmodule GestorAusencias.TimeOff.Request do
 
   ## Options
 
-    * `:today` - the current date, so tests can freeze time (default: today, UTC).
+    * `:today` - the current date, so tests can freeze time (default: today in Spain).
     * `:holidays` - the holiday map (default: `WorkingDays.holidays/0`).
     * `:active_requests` - the user's pending and approved requests, used to
       check overlaps and the remaining balance.
   """
   def create_changeset(request, attrs, opts \\ []) do
-    today = Keyword.get_lazy(opts, :today, &Date.utc_today/0)
+    today = Keyword.get_lazy(opts, :today, &LocalDate.today/0)
     holidays = Keyword.get_lazy(opts, :holidays, &WorkingDays.holidays/0)
     active_requests = Keyword.get(opts, :active_requests, [])
 
@@ -135,8 +136,10 @@ defmodule GestorAusencias.TimeOff.Request do
     end
   end
 
+  # An end date before the start date has its own message.
   defp validate_same_year(changeset) do
-    with %Date{year: start_year} <- get_field(changeset, :start_date),
+    with nil <- changeset.errors[:end_date],
+         %Date{year: start_year} <- get_field(changeset, :start_date),
          %Date{year: end_year} <- get_field(changeset, :end_date),
          true <- start_year != end_year do
       add_error(

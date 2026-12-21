@@ -188,8 +188,17 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
   end
 
   def handle_event("create_api_token", _params, socket) do
-    token = Accounts.create_user_api_token(socket.assigns.current_scope.user)
-    {:noreply, assign(socket, :api_token, token)}
+    user = socket.assigns.current_scope.user
+
+    # The page checks this when it opens, but it may have been left open since.
+    if Accounts.sudo_mode?(user) do
+      {:noreply, assign(socket, :api_token, Accounts.create_user_api_token(user))}
+    else
+      {:noreply,
+       socket
+       |> put_toast(:error, "Vuelve a iniciar sesión para crear un token.")
+       |> redirect(to: ~p"/users/log-in")}
+    end
   end
 
   def handle_event("validate_password", params, socket) do

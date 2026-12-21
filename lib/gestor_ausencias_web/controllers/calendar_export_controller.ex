@@ -7,13 +7,13 @@ defmodule GestorAusenciasWeb.CalendarExportController do
   """
   use GestorAusenciasWeb, :controller
 
-  alias GestorAusencias.{Accounts, TimeOff}
+  alias GestorAusencias.{Accounts, LocalDate, TimeOff}
   alias GestorAusenciasWeb.{CalendarCSV, CalendarParams}
 
   def index(conn, params) do
     scope = conn.assigns.current_scope
     team = Accounts.list_team(scope.user)
-    month = CalendarParams.month(params, Date.utc_today())
+    month = CalendarParams.month(params, LocalDate.today())
     filters = CalendarParams.filters(params, team)
 
     csv =

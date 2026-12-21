@@ -13,13 +13,9 @@ defmodule GestorAusencias.Application do
         GestorAusencias.Repo,
         {DNSCluster,
          query: Application.get_env(:gestor_ausencias, :dns_cluster_query) || :ignore},
-        {Phoenix.PubSub, name: GestorAusencias.PubSub}
-      ] ++
-        demo_children() ++
-        [
-          # Start to serve requests, typically the last entry
-          GestorAusenciasWeb.Endpoint
-        ]
+        {Phoenix.PubSub, name: GestorAusencias.PubSub},
+        GestorAusenciasWeb.Endpoint
+      ] ++ demo_children()
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -27,7 +23,8 @@ defmodule GestorAusencias.Application do
     Supervisor.start_link(children, opts)
   end
 
-  # The public demo resets its data once a day.
+  # The public demo resets its data once a day. It starts after the endpoint,
+  # which it uses to disconnect the pages of the accounts it deletes.
   defp demo_children do
     if GestorAusencias.Demo.public?(), do: [GestorAusencias.Demo.DailyReset], else: []
   end

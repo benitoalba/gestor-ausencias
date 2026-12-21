@@ -5,7 +5,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
   """
   use GestorAusenciasWeb, :live_view
 
-  alias GestorAusencias.{Accounts, TimeOff}
+  alias GestorAusencias.{Accounts, LocalDate, TimeOff}
   alias GestorAusencias.Accounts.User
   alias GestorAusencias.TimeOff.{AbsenceType, WorkingDays}
 
@@ -53,7 +53,24 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       </section>
 
       <div class="mt-8 grid items-start gap-6 lg:grid-cols-5">
-        <section class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2">
+        <section
+          :if={!can_request?(@current_scope.user)}
+          id="no-request-form"
+          class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2"
+        >
+          <h2 class="text-base font-semibold">Tus propias ausencias</h2>
+          <p class="mt-1 text-sm text-base-content/65">
+            Nadie revisa aquí tus solicitudes: habla con Recursos Humanos para pedir días.
+          </p>
+          <.button navigate={~p"/aprobaciones"} class="btn btn-primary mt-4 w-full">
+            Revisar las de tu equipo
+          </.button>
+        </section>
+
+        <section
+          :if={can_request?(@current_scope.user)}
+          class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2"
+        >
           <h2 class="text-base font-semibold">Solicitar ausencia</h2>
           <p class="mt-1 text-sm text-base-content/65">
             Solo cuentan los días laborables: no los fines de semana ni los festivos.
@@ -121,7 +138,9 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
           <ul id="requests" phx-update="stream" class="divide-y divide-base-300">
             <li id="requests-empty" class="hidden only:block">
               <.empty_state icon="hero-sun" title="Aún no has pedido ninguna ausencia">
-                Usa el formulario para solicitar tus vacaciones.
+                {if can_request?(@current_scope.user),
+                  do: "Usa el formulario para solicitar tus vacaciones.",
+                  else: "Las de tu equipo están en Aprobaciones."}
               </.empty_state>
             </li>
             <li
@@ -173,7 +192,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
     scope = socket.assigns.current_scope
     if connected?(socket), do: TimeOff.subscribe_own_requests(scope)
 
-    today = Date.utc_today()
+    today = LocalDate.today()
     # Absences can only be requested for years whose holidays are configured.
     known_years = WorkingDays.years()
 
@@ -226,14 +245,13 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
         {:noreply,
          socket
          |> put_toast(:info, "Solicitud cancelada.")
-         |> load_requests()
-         |> load_balances()}
+         |> reload()}
 
       {:error, _changeset} ->
         {:noreply,
          socket
          |> put_toast(:error, "Esta solicitud ya no se puede cancelar.")
-         |> load_requests()}
+         |> reload()}
     end
   end
 
@@ -248,10 +266,26 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
         _ -> socket
       end
 
-    {:noreply, socket |> load_requests() |> load_balances()}
+    {:noreply, reload(socket)}
   end
 
   ## Helpers
+
+  # A manager without a manager has nobody to approve their requests.
+  defp can_request?(%User{manager_id: nil} = user), do: not User.manager?(user)
+  defp can_request?(%User{}), do: true
+
+  defp reload(socket) do
+    socket |> load_requests() |> load_balances() |> recheck_form()
+  end
+
+  # The form's errors and preview depend on the other requests: check what is
+  # already written in it again, showing errors only if it showed them before.
+  defp recheck_form(socket) do
+    %{params: params, action: action} = socket.assigns.form
+    changeset = TimeOff.change_request(socket.assigns.current_scope, params)
+    assign_form(socket, changeset, action: action)
+  end
 
   defp load_requests(socket) do
     requests = TimeOff.list_own_requests(socket.assigns.current_scope)

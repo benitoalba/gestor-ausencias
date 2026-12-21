@@ -25,7 +25,11 @@ defmodule GestorAusenciasWeb.UserLive.Login do
           </p>
         </div>
 
-        <.demo_accounts :if={Demo.enabled?() && !@current_scope} />
+        <.demo_accounts
+          :if={@demo_accounts != []}
+          accounts={@demo_accounts}
+          confirm={@current_scope != nil}
+        />
 
         <div class="space-y-5 rounded-box border border-base-300 bg-base-100 p-6 shadow-sm">
           <.form
@@ -110,6 +114,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
      assign(socket,
        form: form,
        trigger_submit: false,
+       demo_accounts: demo_accounts_for(socket.assigns.current_scope),
        public_demo?: Demo.public?(),
        page_title: "Iniciar sesión"
      )}
@@ -141,6 +146,19 @@ defmodule GestorAusenciasWeb.UserLive.Login do
      |> push_navigate(to: ~p"/users/log-in")}
   end
 
+  # Everyone, or only the account that has to confirm who it is: a visitor who
+  # came in with one click may not know that there is a password.
+  defp demo_accounts_for(scope) do
+    cond do
+      not Demo.enabled?() -> []
+      scope -> Enum.filter(Demo.accounts(), &(&1.email == scope.user.email))
+      true -> Demo.accounts()
+    end
+  end
+
+  attr :accounts, :list, required: true
+  attr :confirm, :boolean, required: true
+
   # Demo accounts, each with a button that logs in with the demo password.
   defp demo_accounts(assigns) do
     ~H"""
@@ -148,12 +166,16 @@ defmodule GestorAusenciasWeb.UserLive.Login do
       id="demo-accounts"
       class="rounded-box border border-dashed border-accent/40 bg-accent/5 p-5 text-sm"
     >
-      <h2 class="font-semibold text-accent">Cuentas de demostración</h2>
+      <h2 class="font-semibold text-accent">
+        {if @confirm, do: "Cuenta de demostración", else: "Cuentas de demostración"}
+      </h2>
       <p class="mt-1 text-base-content/70">
-        Entra con un clic, o escribe el correo con la contraseña <code class="font-mono font-medium">{Demo.password()}</code>.
+        {if @confirm,
+          do: "Confírmalo con un clic, o escribe la contraseña",
+          else: "Entra con un clic, o escribe el correo con la contraseña"} <code class="font-mono font-medium">{Demo.password()}</code>.
       </p>
       <ul class="mt-3 divide-y divide-accent/10">
-        <li :for={account <- Demo.accounts()} class="flex items-center justify-between gap-3 py-2">
+        <li :for={account <- @accounts} class="flex items-center justify-between gap-3 py-2">
           <div class="min-w-0">
             <p class="font-medium">
               {account.name}

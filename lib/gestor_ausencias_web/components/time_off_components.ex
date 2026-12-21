@@ -12,6 +12,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
   import GestorAusenciasWeb.CoreComponents, only: [icon: 1]
 
   alias GestorAusencias.Accounts.User
+  alias GestorAusencias.LocalDate
   alias GestorAusencias.TimeOff.{AbsenceType, Balance}
 
   ## Dates
@@ -53,8 +54,9 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
   @doc "One-letter weekday used in the calendar header (L M X J V S D)."
   def weekday_letter(%Date{} = date), do: Enum.at(@weekday_letters, Date.day_of_week(date) - 1)
 
+  @doc "The date in Spain of a moment stored in UTC."
   def format_datetime(%DateTime{} = datetime) do
-    datetime |> DateTime.to_date() |> format_date()
+    datetime |> LocalDate.from_utc() |> format_date()
   end
 
   @doc ~S|"1 día" / "5 días"|

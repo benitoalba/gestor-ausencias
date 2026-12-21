@@ -10,7 +10,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
   """
   use GestorAusenciasWeb, :live_view
 
-  alias GestorAusencias.{Accounts, TimeOff}
+  alias GestorAusencias.{Accounts, LocalDate, TimeOff}
   alias GestorAusencias.Accounts.User
   alias GestorAusencias.TimeOff.{AbsenceType, WorkingDays}
   alias GestorAusenciasWeb.CalendarParams
@@ -256,7 +256,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
     {:ok,
      socket
      |> assign(:page_title, "Cuadrante del equipo")
-     |> assign(:today, Date.utc_today())
+     |> assign(:today, LocalDate.today())
      |> assign(:team, Accounts.list_team(scope.user))
      |> assign(:holidays, WorkingDays.holidays())
      |> assign(:type_options, AbsenceType.options())}

@@ -60,12 +60,22 @@ defmodule GestorAusencias.DemoTest do
       visitor = user_fixture()
       Repo.delete_all(from r in Request, where: r.status == :pending)
 
-      assert Demo.reset_if_stale!(Date.add(Date.utc_today(), 1)) == :reset
+      assert Demo.reset_if_stale!(Date.add(GestorAusencias.LocalDate.today(), 1)) == :reset
 
       refute manager().id == old_manager_id
       refute Repo.get(User, visitor.id)
       assert count(User) == 6
       assert statuses() == %{approved: 4, pending: 2, rejected: 1}
+    end
+
+    test "disconnects the pages of the accounts it deletes" do
+      Demo.seed()
+      token = Accounts.generate_user_session_token(manager())
+      GestorAusenciasWeb.Endpoint.subscribe("users_sessions:#{Base.url_encode64(token)}")
+
+      Demo.reset!()
+
+      assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
     end
   end
 end

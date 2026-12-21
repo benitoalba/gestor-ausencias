@@ -13,7 +13,7 @@ defmodule GestorAusencias.Demo.DailyReset do
 
   require Logger
 
-  alias GestorAusencias.Demo
+  alias GestorAusencias.{Demo, LocalDate}
 
   @default_interval :timer.hours(1)
   @default_retry_interval :timer.seconds(15)
@@ -46,7 +46,7 @@ defmodule GestorAusencias.Demo.DailyReset do
   defp check(state) do
     case state.reset.() do
       :fresh -> :ok
-      result -> Logger.info("Demo data #{result} for #{Date.utc_today()}")
+      result -> Logger.info("Demo data #{result} for #{LocalDate.today()}")
     end
 
     schedule(state, state.interval)

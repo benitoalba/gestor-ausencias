@@ -89,13 +89,13 @@ defmodule GestorAusenciasWeb.CalendarLiveTest do
   test "ignores invalid URL params", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/cuadrante?mes=nope&empleado=999999&tipo=hack")
 
-    month = Date.utc_today()
+    month = GestorAusencias.LocalDate.today()
     assert has_element?(view, "#calendar-month", "#{month.year}")
   end
 
   test "a month outside the calendar's range shows the current one", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/cuadrante?mes=99999999-01")
-    assert has_element?(view, "#calendar-month", "#{Date.utc_today().year}")
+    assert has_element?(view, "#calendar-month", "#{GestorAusencias.LocalDate.today().year}")
   end
 
   test "updates live when a request is approved", ctx do

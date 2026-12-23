@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+  <img src="docs/logo.png" alt="Logotipo: un calendario, una persona y un fénix" width="120">
+</picture>
+
 # Gestor de ausencias
 
 [![CI](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml/badge.svg)](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml)
@@ -130,7 +135,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 260 tests: 1 doctest y 259 tests
+mix test         # 262 tests: 1 doctest y 261 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -280,7 +285,7 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 260 tests (1 doctest and 259 tests): working days and balances,
+`mix test` runs 262 tests (1 doctest and 261 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
 compiler warnings and formatting. GitHub Actions runs the same checks on every push

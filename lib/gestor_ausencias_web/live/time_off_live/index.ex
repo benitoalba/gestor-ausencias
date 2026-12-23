@@ -130,13 +130,14 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
           </.form>
         </section>
 
-        <section class="rounded-box border border-base-300 bg-base-100 shadow-sm lg:col-span-3">
+        <section class="overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm lg:col-span-3">
           <div class="flex items-center justify-between border-b border-base-300 px-6 py-4">
             <h2 class="text-base font-semibold">Mis solicitudes</h2>
             <span class="text-sm text-base-content/65">{@requests_count}</span>
           </div>
 
-          <ul id="requests" phx-update="stream" class="divide-y divide-base-300">
+          <%!-- -mb-px hides the last divider under the card's own border. --%>
+          <ul id="requests" phx-update="stream" class="-mb-px divide-y divide-base-300">
             <li id="requests-empty" class="hidden only:block">
               <.empty_state icon="hero-sun" title="Aún no has pedido ninguna ausencia">
                 {if can_request?(@current_scope.user),

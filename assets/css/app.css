@@ -9,6 +9,18 @@
 /* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
 @source "../../_build/dev/phoenix-colocated/gestor_ausencias/*/";
 
+/* Figtree, served by the app itself. One file has every weight. Its licence (SIL OFL)
+   is next to it in priv/static/fonts. */
+@font-face {
+  font-family: "Figtree";
+  src: url("/fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@theme {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+}
+
 /* A Tailwind plugin that makes "hero-#{ICON}" classes available.
    The heroicons installation itself is managed by your mix.exs */
 @plugin "../vendor/heroicons";
@@ -27,24 +39,25 @@
   default: true;
   prefersdark: false;
   color-scheme: "light";
-  /* White cards on a warm off-white page, with warm grey borders. */
+  /* White cards on a very light lilac page. The purples come from the logo. */
   --color-base-100: oklch(100% 0 0);
-  --color-base-200: oklch(97.2% 0.005 80);
-  --color-base-300: oklch(91.5% 0.007 80);
-  --color-base-content: oklch(23% 0.025 262);
-  /* Dark navy for buttons and the logo; blue (accent) for what is active or new. */
-  --color-primary: oklch(27% 0.05 262);
-  --color-primary-content: oklch(98% 0.005 262);
-  --color-secondary: oklch(55% 0.02 262);
+  --color-base-200: oklch(97.5% 0.006 305);
+  --color-base-300: oklch(91.5% 0.01 305);
+  --color-base-content: oklch(23% 0.03 300);
+  /* The logo's dark purple for buttons; a brighter one (accent) for what is active
+     or new. */
+  --color-primary: oklch(36% 0.16 308);
+  --color-primary-content: oklch(98% 0.01 305);
+  --color-secondary: oklch(55% 0.03 300);
   --color-secondary-content: oklch(98% 0 0);
-  --color-accent: oklch(51% 0.19 268);
-  --color-accent-content: oklch(98% 0.01 268);
-  --color-neutral: oklch(40% 0.02 262);
+  --color-accent: oklch(44% 0.19 306);
+  --color-accent-content: oklch(98% 0.01 305);
+  --color-neutral: oklch(40% 0.03 300);
   --color-neutral-content: oklch(98% 0 0);
-  /* Messages: info is the accent blue and error a deeper red, so their white text
+  /* Messages: info is the accent purple and error a deeper red, so their white text
      stays readable (WCAG AA). */
-  --color-info: oklch(51% 0.19 268);
-  --color-info-content: oklch(98% 0.01 268);
+  --color-info: oklch(44% 0.19 306);
+  --color-info-content: oklch(98% 0.01 305);
   --color-success: oklch(70% 0.14 182.503);
   --color-success-content: oklch(98% 0.014 180.72);
   --color-warning: oklch(66% 0.179 58.318);
@@ -52,8 +65,8 @@
   --color-error: oklch(52% 0.21 20);
   --color-error-content: oklch(97% 0.015 12);
   --radius-selector: 0.25rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
   --size-selector: 0.21875rem;
   --size-field: 0.21875rem;
   --border: 1px;
@@ -63,27 +76,28 @@
   --field-border-mix: 50%;
 }
 
-/* Dark theme: warm dark greys. Filled buttons turn light with dark text, and the
-   blue gets lighter so it stays readable. Borders are lighter than the cards. */
+/* Dark theme: near-black with a little purple in it. Filled buttons are the purple of
+   the logo's dark version. The accent is a lighter one, because it is also used for
+   text. Borders are lighter than the cards. */
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: oklch(23% 0.006 75);
-  --color-base-200: oklch(18.5% 0.005 75);
-  --color-base-300: oklch(31% 0.008 75);
-  --color-base-content: oklch(94% 0.006 85);
-  --color-primary: oklch(93% 0.01 85);
-  --color-primary-content: oklch(22% 0.02 262);
-  --color-secondary: oklch(70% 0.015 85);
-  --color-secondary-content: oklch(20% 0.01 85);
-  --color-accent: oklch(70% 0.15 268);
-  --color-accent-content: oklch(20% 0.03 268);
-  --color-neutral: oklch(35% 0.008 75);
+  --color-base-100: oklch(23% 0.03 300);
+  --color-base-200: oklch(17.5% 0.026 300);
+  --color-base-300: oklch(32% 0.035 300);
+  --color-base-content: oklch(95% 0.008 300);
+  --color-primary: oklch(55% 0.242 308);
+  --color-primary-content: oklch(99% 0.005 305);
+  --color-secondary: oklch(70% 0.02 300);
+  --color-secondary-content: oklch(20% 0.02 300);
+  --color-accent: oklch(76% 0.145 306);
+  --color-accent-content: oklch(20% 0.05 305);
+  --color-neutral: oklch(35% 0.035 300);
   --color-neutral-content: oklch(96% 0 0);
-  --color-info: oklch(70% 0.15 250);
-  --color-info-content: oklch(20% 0.04 250);
+  --color-info: oklch(76% 0.145 306);
+  --color-info-content: oklch(20% 0.05 305);
   --color-success: oklch(72% 0.14 175);
   --color-success-content: oklch(20% 0.04 175);
   --color-warning: oklch(78% 0.15 75);
@@ -91,14 +105,25 @@
   --color-error: oklch(68% 0.19 20);
   --color-error-content: oklch(20% 0.05 20);
   --radius-selector: 0.25rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
   --size-selector: 0.21875rem;
   --size-field: 0.21875rem;
   --border: 1px;
   --depth: 1;
   --noise: 0;
   --field-border-mix: 40%;
+}
+
+/* The logo's two colours, for the absence types in the calendar and the balances.
+   Each theme has the tone that stands out from its cards at 3:1. */
+@theme {
+  --color-logo-purple: oklch(55% 0.242 308);
+  --color-logo-orange: oklch(64.6% 0.222 41);
+}
+[data-theme="dark"] {
+  --color-logo-purple: oklch(62% 0.23 307);
+  --color-logo-orange: oklch(72% 0.186 49);
 }
 
 /* Add variants based on LiveView classes */

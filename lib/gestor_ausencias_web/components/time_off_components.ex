@@ -78,11 +78,11 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   ## Colours
 
-  # Colour of each absence type in the calendar and its legend. The light theme
-  # uses a darker sky so the bars stand out from white cells at 3:1.
+  # Colour of each absence type in the calendar and its legend: the logo's purple and
+  # orange (see app.css), which colour-blind people can tell apart too.
   @type_colors %{
-    vacaciones: "bg-sky-600 dark:bg-sky-500",
-    asuntos_propios: "bg-violet-500"
+    vacaciones: "bg-logo-purple",
+    asuntos_propios: "bg-logo-orange"
   }
 
   @doc "Solid background class for an absence type."
@@ -90,8 +90,8 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   # The same colours, for the balance rings.
   @type_strokes %{
-    vacaciones: "stroke-sky-600 dark:stroke-sky-500",
-    asuntos_propios: "stroke-violet-500"
+    vacaciones: "stroke-logo-purple",
+    asuntos_propios: "stroke-logo-orange"
   }
 
   defp type_stroke(type), do: Map.get(@type_strokes, type, "stroke-slate-500")
@@ -236,7 +236,9 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
       </div>
       <div class="min-w-0">
         <.type_badge type={@balance.type} />
-        <p class="mt-1 text-sm">de {@balance.allowance} días disponibles en {@balance.year}</p>
+        <p class="mt-1 text-sm">
+          de {@balance.allowance} días disponibles<span class="sr-only"> en {@balance.year}</span>
+        </p>
         <p class="mt-2 text-xs text-base-content/65">
           {days_label(@balance.approved, "aprobado")}<br />
           {days_label(@balance.pending, "pendiente")}
@@ -316,6 +318,71 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
       ],
       " · "
     )
+  end
+
+  @doc """
+  A few weeks in small: one line per person, with their bars.
+
+  `rows` is a list with the absences of each person. It's a picture, without names:
+  hide it from screen readers and say the same in text.
+  """
+  attr :first, Date, required: true
+  attr :last, Date, required: true
+  attr :rows, :list, required: true
+  attr :holidays, :map, required: true
+  attr :today, Date, default: nil, doc: "a day to highlight"
+  attr :class, :any, default: nil
+
+  def mini_calendar(assigns) do
+    assigns = assign(assigns, :days, Date.range(assigns.first, assigns.last))
+
+    ~H"""
+    <div
+      class={["grid items-center gap-y-1", @class]}
+      style={"grid-template-columns: 2.25rem repeat(#{Enum.count(@days)}, minmax(1.25rem, 1.75rem))"}
+    >
+      <div
+        :for={{day, column} <- Enum.with_index(@days, 2)}
+        style={"grid-column: #{column}; grid-row: 1 / span #{length(@rows) + 1}"}
+        class={[
+          "h-full pt-1 text-center text-[10px] leading-tight",
+          !WorkingDays.working_day?(day, @holidays) && "bg-base-200 text-base-content/65"
+        ]}
+      >
+        <span class="block">{weekday_letter(day)}</span>
+        <span class={["block text-xs font-medium", day == @today && "font-bold text-accent"]}>
+          {day.day}
+        </span>
+      </div>
+      <div style="grid-column: 1; grid-row: 1" class="h-8"></div>
+      <%= for {absences, row} <- Enum.with_index(@rows, 2) do %>
+        <div style={"grid-column: 1; grid-row: #{row}"}>
+          <.avatar user={hd(absences).user} size={:sm} />
+        </div>
+        <div
+          :for={absence <- absences}
+          style={mini_position(absence, @first, @last, row)}
+          class="px-0.5"
+        >
+          <.absence_bar
+            absence={absence}
+            first={Enum.max([absence.start_date, @first], Date)}
+            last={Enum.min([absence.end_date, @last], Date)}
+            holidays={@holidays}
+            class="h-5"
+          />
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  # Column 1 is for the avatars, so the first day is in column 2.
+  defp mini_position(absence, first, last, row) do
+    from = absence.start_date |> Date.diff(first) |> max(0)
+    to = Enum.min([absence.end_date, last], Date) |> Date.diff(first)
+
+    "grid-column: #{from + 2} / span #{to - from + 1}; grid-row: #{row}"
   end
 
   @doc "Friendly empty state for lists."

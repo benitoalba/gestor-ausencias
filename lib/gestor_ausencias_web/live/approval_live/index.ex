@@ -165,7 +165,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
       <section class="mt-10" aria-labelledby="recent-title">
         <h2 id="recent-title" class="text-base font-semibold">Últimas decisiones</h2>
         <div class="mt-3 overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm">
-          <ul id="recent" phx-update="stream" class="divide-y divide-base-300">
+          <ul id="recent" phx-update="stream" class="-mb-px divide-y divide-base-300">
             <li
               id="recent-empty"
               class="hidden only:block px-6 py-8 text-center text-sm text-base-content/65"
@@ -204,8 +204,6 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
   # person who is away on some of the same days. The text next to it says the same.
   defp team_strip(assigns) do
     %{request: request, overlaps: overlaps} = assigns
-    first = Date.beginning_of_week(request.start_date)
-    last = Date.end_of_week(request.end_date)
 
     rows =
       [request | overlaps]
@@ -213,56 +211,19 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
       |> Map.values()
       |> Enum.sort_by(&(hd(&1).user_id != request.user_id))
 
-    assigns =
-      assign(assigns, first: first, days: Date.range(first, last), last: last, rows: rows)
+    assigns = assign(assigns, :rows, rows)
 
     ~H"""
     <div class="max-w-full shrink-0 overflow-x-auto max-sm:pb-2" aria-hidden="true">
-      <div
-        class="grid w-max items-center gap-y-1"
-        style={"grid-template-columns: 2.25rem repeat(#{Enum.count(@days)}, 1.75rem)"}
-      >
-        <div
-          :for={{day, column} <- Enum.with_index(@days, 2)}
-          style={"grid-column: #{column}; grid-row: 1 / span #{length(@rows) + 1}"}
-          class={[
-            "h-full pt-1 text-center text-[10px] leading-tight",
-            !WorkingDays.working_day?(day, @holidays) && "bg-base-200 text-base-content/65"
-          ]}
-        >
-          <span class="block">{weekday_letter(day)}</span>
-          <span class="block text-xs font-medium">{day.day}</span>
-        </div>
-        <div style="grid-column: 1; grid-row: 1" class="h-8"></div>
-        <%= for {absences, row} <- Enum.with_index(@rows, 2) do %>
-          <div style={"grid-column: 1; grid-row: #{row}"}>
-            <.avatar user={hd(absences).user} size={:sm} />
-          </div>
-          <div
-            :for={absence <- absences}
-            style={strip_position(absence, @first, @last, row)}
-            class="px-0.5"
-          >
-            <.absence_bar
-              absence={absence}
-              first={Enum.max([absence.start_date, @first], Date)}
-              last={Enum.min([absence.end_date, @last], Date)}
-              holidays={@holidays}
-              class="h-5"
-            />
-          </div>
-        <% end %>
-      </div>
+      <.mini_calendar
+        first={Date.beginning_of_week(@request.start_date)}
+        last={Date.end_of_week(@request.end_date)}
+        rows={@rows}
+        holidays={@holidays}
+        class="w-max"
+      />
     </div>
     """
-  end
-
-  # Column 1 is for the avatars, so the first day is in column 2.
-  defp strip_position(absence, first, last, row) do
-    from = absence.start_date |> Date.diff(first) |> max(0)
-    to = Enum.min([absence.end_date, last], Date) |> Date.diff(first)
-
-    "grid-column: #{from + 2} / span #{to - from + 1}; grid-row: #{row}"
   end
 
   @impl true

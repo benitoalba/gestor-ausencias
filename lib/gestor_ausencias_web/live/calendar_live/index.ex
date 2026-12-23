@@ -39,9 +39,9 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
           for={@filter_form}
           id="calendar-filters"
           phx-change="filter"
-          class="flex flex-wrap items-end gap-3"
+          class="grid w-full grid-cols-2 items-end gap-3 sm:flex sm:w-auto"
         >
-          <div class="w-48">
+          <div class="min-w-0 sm:w-48">
             <.input
               field={@filter_form[:empleado]}
               type="select"
@@ -49,7 +49,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
               options={[{"Todo el equipo", ""} | Enum.map(@team, &{User.display_name(&1), &1.id})]}
             />
           </div>
-          <div class="w-44">
+          <div class="min-w-0 sm:w-44">
             <.input
               field={@filter_form[:tipo]}
               type="select"
@@ -200,7 +200,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
           <span class={["size-3 rounded-sm", type_color(type)]}></span> {label}
         </span>
         <span class="flex items-center gap-1.5">
-          <span class="pending-stripes size-3 rounded-sm bg-slate-400"></span> Pendiente de aprobar
+          <span class="pending-stripes size-3 rounded-sm bg-slate-500"></span> Pendiente de aprobar
         </span>
         <span class="flex items-center gap-1.5">
           <span class="size-3 rounded-sm border border-base-300 bg-base-200"></span>
@@ -215,8 +215,12 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
         </span>
       </p>
 
-      <div class="mt-8 grid gap-4 lg:grid-cols-2">
+      <%!-- Few people are away on one day, so that card is the narrow one. --%>
+      <div class="mt-8 grid items-start gap-4 lg:grid-cols-3">
         <.summary_card id="away-today" title="Hoy fuera">
+          <:note :if={WorkingDays.working_day?(@today, @holidays)}>
+            {@away_today |> Enum.uniq_by(& &1.user_id) |> length()} de {length(@team)} personas
+          </:note>
           <p
             :if={!WorkingDays.working_day?(@today, @holidays)}
             class="mt-2 text-sm text-base-content/65"
@@ -245,7 +249,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
           </ul>
         </.summary_card>
 
-        <.summary_card id="upcoming" title="Próximas dos semanas">
+        <.summary_card id="upcoming" title="Próximas dos semanas" class="lg:col-span-2">
           <p :if={@upcoming == []} class="mt-2 text-sm text-base-content/65">
             No hay más ausencias previstas.
           </p>
@@ -283,6 +287,8 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
   attr :id, :string, required: true
   attr :title, :string, required: true
+  attr :class, :any, default: nil
+  slot :note
   slot :inner_block, required: true
 
   defp summary_card(assigns) do
@@ -290,9 +296,12 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
     <section
       id={@id}
       aria-labelledby={"#{@id}-title"}
-      class="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm"
+      class={["rounded-box border border-base-300 bg-base-100 p-5 shadow-sm", @class]}
     >
-      <h2 id={"#{@id}-title"} class="text-base font-semibold">{@title}</h2>
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 id={"#{@id}-title"} class="text-base font-semibold">{@title}</h2>
+        <p :if={@note != []} class="text-xs text-base-content/65">{render_slot(@note)}</p>
+      </div>
       {render_slot(@inner_block)}
     </section>
     """

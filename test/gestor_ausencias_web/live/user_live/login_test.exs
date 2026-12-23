@@ -12,8 +12,13 @@ defmodule GestorAusenciasWeb.UserLive.LoginTest do
       assert html =~ "Enviarme un enlace de acceso"
       # HR creates accounts: there is no public sign-up.
       refute html =~ "/users/register"
-      # Demo accounts are only listed in development.
+      # What the app is for, with a picture of the calendar.
+      assert has_element?(lv, "#intro [role=img]")
+      # Demo accounts are only listed in development: without them, the form is
+      # in view from the start.
       refute has_element?(lv, "#demo-accounts")
+      refute has_element?(lv, "#login-with-password")
+      assert has_element?(lv, "#login_form_password")
     end
   end
 

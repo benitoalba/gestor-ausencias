@@ -32,10 +32,16 @@ defmodule GestorAusenciasWeb.LayoutsTest do
     assert has_element?(lv, "#tab-approvals", "Aprobaciones")
   end
 
-  test "the logo is a monogram, not an icon that looks like a button", %{conn: conn} do
+  test "the header has the logo, with a version for each theme", %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/users/log-in")
 
-    assert has_element?(lv, "#home-link", "GA")
+    for image <- ~w(logo.webp logo-dark.webp) do
+      assert has_element?(lv, ~s(#home-link img[src="/images/#{image}"]))
+
+      assert <<"RIFF", _size::32, "WEBP", _rest::binary>> =
+               build_conn() |> get("/images/#{image}") |> response(200)
+    end
+
     refute has_element?(lv, "#tab-bar")
   end
 
@@ -46,13 +52,21 @@ defmodule GestorAusenciasWeb.LayoutsTest do
     refute html =~ ~s(data-theme="light")
   end
 
-  test "the browser tab shows the GA icon", %{conn: conn} do
+  test "the font comes from the app, not from another site", %{conn: conn} do
     html = conn |> get(~p"/users/log-in") |> html_response(200)
-    assert html =~ ~s(rel="icon" href="/images/favicon.svg")
+    assert html =~ ~s(rel="preload" href="/fonts/figtree.woff2")
+
+    font = build_conn() |> get(~p"/fonts/figtree.woff2") |> response(200)
+    assert <<"wOF2", _rest::binary>> = font
+  end
+
+  test "the browser tab shows the logo's bird", %{conn: conn} do
+    html = conn |> get(~p"/users/log-in") |> html_response(200)
+    assert html =~ ~s(rel="icon" href="/images/favicon.png")
     assert html =~ ~s(rel="apple-touch-icon")
 
-    svg = build_conn() |> get(~p"/images/favicon.svg") |> response(200)
-    assert svg =~ ">GA</text>"
+    png = build_conn() |> get(~p"/images/favicon.png") |> response(200)
+    assert <<0x89, "PNG", _rest::binary>> = png
 
     ico = build_conn() |> get(~p"/favicon.ico") |> response(200)
     assert <<0, 0, 1, 0, 3, 0, _rest::binary>> = ico

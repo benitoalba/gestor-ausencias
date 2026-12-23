@@ -46,12 +46,14 @@ defmodule GestorAusenciasWeb.Layouts do
           class="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
           aria-label="Gestor de ausencias"
         >
-          <span
-            class="grid size-8 place-items-center rounded-lg bg-primary text-[13px] font-bold tracking-tight text-primary-content"
-            aria-hidden="true"
-          >
-            GA
-          </span>
+          <img src={~p"/images/logo.webp"} alt="" width="40" height="40" class="size-10 dark:hidden" />
+          <img
+            src={~p"/images/logo-dark.webp"}
+            alt=""
+            width="40"
+            height="40"
+            class="hidden size-10 dark:block"
+          />
           <%!-- Signed in, the menu needs the room until laptop width. --%>
           <span class={[
             "whitespace-nowrap",

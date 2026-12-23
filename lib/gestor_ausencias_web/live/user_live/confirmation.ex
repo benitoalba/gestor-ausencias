@@ -30,7 +30,7 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
           >
             Confirmar y recordarme
           </.button>
-          <.button phx-disable-with="Confirmando..." class="btn btn-primary btn-soft w-full mt-2">
+          <.button phx-disable-with="Confirmando..." class="btn btn-accent btn-soft w-full mt-2">
             Confirmar y entrar solo esta vez
           </.button>
         </.form>
@@ -58,7 +58,7 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
             >
               Recordarme en este dispositivo
             </.button>
-            <.button phx-disable-with="Entrando..." class="btn btn-primary btn-soft w-full mt-2">
+            <.button phx-disable-with="Entrando..." class="btn btn-accent btn-soft w-full mt-2">
               Entrar solo esta vez
             </.button>
           <% end %>

@@ -31,6 +31,9 @@ defmodule GestorAusencias.Demo do
   # Any fixed number: it identifies the lock taken while the data is reset.
   @reset_lock 20_270_104
 
+  # A small shared CPU can need longer than the usual 15 seconds.
+  @reset_timeout :timer.minutes(3)
+
   @manager %{name: "Laura Gómez", email: "laura@example.com", role: :manager}
 
   @employees [
@@ -103,15 +106,16 @@ defmodule GestorAusencias.Demo do
   # replaces the old one. The lock, held until the end of the transaction, makes the
   # second one wait, and its check then finds the data the first one has just created.
   defp reset_when(today, check) do
-    {:ok, {result, sessions}} =
-      Repo.transact(fn ->
-        Repo.query!("SELECT pg_advisory_xact_lock($1)", [@reset_lock])
+    replace = fn ->
+      Repo.query!("SELECT pg_advisory_xact_lock($1)", [@reset_lock], timeout: @reset_timeout)
 
-        case check.() do
-          :fresh -> {:ok, {:fresh, []}}
-          result -> {:ok, {result, replace_data!(today)}}
-        end
-      end)
+      case check.() do
+        :fresh -> {:ok, {:fresh, []}}
+        result -> {:ok, {result, replace_data!(today)}}
+      end
+    end
+
+    {:ok, {result, sessions}} = Repo.transact(replace, timeout: @reset_timeout)
 
     UserAuth.disconnect_sessions(sessions)
     result
@@ -128,8 +132,11 @@ defmodule GestorAusencias.Demo do
   end
 
   defp create_team!(today) do
-    manager = user!(@manager, nil)
-    [ana, carlos, lucia, javier, marta] = Enum.map(employees(), &user!(&1, manager.id))
+    # Hashing is slow on purpose. The password is public, so once is enough for all.
+    hash = Pbkdf2.hash_pwd_salt(@password)
+
+    manager = user!(@manager, nil, hash)
+    [ana, carlos, lucia, javier, marta] = Enum.map(employees(), &user!(&1, manager.id, hash))
 
     request!(ana, :vacaciones, span(today, -14, 5), today, {:approved, manager},
       comment: "¡Que lo disfrutes!"
@@ -155,15 +162,16 @@ defmodule GestorAusencias.Demo do
   end
 
   # A confirmed user with the demo password.
-  defp user!(%{name: name, email: email, role: role}, manager_id) do
+  defp user!(%{name: name, email: email, role: role}, manager_id, password_hash) do
     {:ok, user} = Accounts.register_user(%{email: email})
 
     {:ok, user} =
       Accounts.update_user_profile(user, %{name: name, role: role, manager_id: manager_id})
 
-    {:ok, {user, _expired_tokens}} = Accounts.update_user_password(user, %{password: @password})
-
-    user |> User.confirm_changeset() |> Repo.update!()
+    user
+    |> User.confirm_changeset()
+    |> Ecto.Changeset.put_change(:hashed_password, password_hash)
+    |> Repo.update!()
   end
 
   # First and last day of a request of `days` working days, starting on the

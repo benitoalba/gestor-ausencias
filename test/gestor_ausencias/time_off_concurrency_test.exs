@@ -93,4 +93,23 @@ defmodule GestorAusencias.TimeOffConcurrencyTest do
       end
     end)
   end
+
+  test "undoing a rejection and asking for other days can't exceed the balance either" do
+    with_team(fn manager, employee ->
+      for _ <- 1..@rounds do
+        june = [start_date: ~D[2027-06-07], end_date: ~D[2027-06-25]]
+        july = %{type: :vacaciones, start_date: ~D[2027-07-05], end_date: ~D[2027-07-23]}
+        rejected = rejected_request_fixture(employee.user, manager.user, june)
+
+        # 15 working days each, out of 23.
+        assert 1 ==
+                 successes([
+                   fn -> TimeOff.reopen_request(manager, rejected.id, today: today()) end,
+                   fn -> TimeOff.create_request(employee, july, today: today()) end
+                 ])
+
+        Enum.each(TimeOff.list_own_requests(employee), &Repo.delete!/1)
+      end
+    end)
+  end
 end

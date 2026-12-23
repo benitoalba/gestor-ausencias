@@ -4,8 +4,9 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
   import Phoenix.LiveViewTest
   import GestorAusencias.TimeOffFixtures
 
-  alias GestorAusencias.TimeOff
+  alias GestorAusencias.{LocalDate, Repo, TimeOff}
   alias GestorAusencias.Accounts.Scope
+  alias GestorAusencias.TimeOff.WorkingDays
 
   setup %{conn: conn} do
     manager = manager_fixture()
@@ -189,6 +190,66 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
 
     assert has_element?(view, "#flash-error", "Indica el motivo del rechazo")
     assert has_element?(view, "#pending-#{request.id}")
+  end
+
+  describe "undoing a decision" do
+    # The page uses the real "today", and a started absence can't be undone, so these
+    # requests are for a working day a week from now.
+    setup do
+      day = WorkingDays.next_working_day(Date.add(LocalDate.today(), 7))
+      %{day: day, dates: [start_date: day, end_date: day]}
+    end
+
+    test "the request goes back to the pending ones, without its old comment", ctx do
+      request = rejected_request_fixture(ctx.ana, ctx.manager, ctx.dates)
+      {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+      assert has_element?(view, "#recent-#{request.id}", "Coincide con la entrega")
+      assert has_element?(view, "#pending-count", "0")
+
+      view |> element("#recent-#{request.id}-undo") |> render_click()
+
+      assert has_element?(
+               view,
+               "#flash-info",
+               "La solicitud de Ana Ruiz vuelve a estar pendiente"
+             )
+
+      assert has_element?(view, "#pending-count", "1")
+      refute has_element?(view, "#recent-#{request.id}")
+      refute has_element?(view, "#pending-#{request.id}", "Coincide con la entrega")
+
+      view |> element("#pending-#{request.id}-form") |> render_submit(%{"decision" => "approved"})
+      assert has_element?(view, "#recent-#{request.id}", "Aprobada")
+      assert has_element?(view, "#recent-#{request.id}-undo")
+    end
+
+    test "says why when the employee has asked for those days again", ctx do
+      request = rejected_request_fixture(ctx.ana, ctx.manager, ctx.dates)
+      request_fixture(ctx.ana, ctx.dates)
+      {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+
+      view |> element("#recent-#{request.id}-undo") |> render_click()
+
+      day = Calendar.strftime(ctx.day, "%d/%m/%Y")
+
+      assert has_element?(
+               view,
+               "#flash-error",
+               "No se puede deshacer: la persona ya tiene otra solicitud del #{day} al #{day}."
+             )
+
+      assert has_element?(view, "#recent-#{request.id}", "Rechazada")
+    end
+
+    test "there is no button once the absence has started", ctx do
+      request = approved_request_fixture(ctx.ana, ctx.manager, ctx.dates)
+      yesterday = Date.add(LocalDate.today(), -1)
+      Repo.update!(Ecto.Changeset.change(request, start_date: yesterday))
+
+      {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+      assert has_element?(view, "#recent-#{request.id}", "Aprobada")
+      refute has_element?(view, "#recent-#{request.id}-undo")
+    end
   end
 
   test "new requests appear without reloading", ctx do

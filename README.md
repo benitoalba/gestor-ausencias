@@ -34,7 +34,8 @@ rato, la primera carga tarda unos segundos mientras arranca el servidor.
 - **Aprobaciones.** La persona responsable del equipo aprueba o rechaza cada solicitud.
   Para rechazar tiene que escribir el motivo. Ve el saldo que le quedaría al empleado
   y, si otras personas del equipo faltan esos días, un aviso con un calendario pequeño
-  de esas semanas.
+  de esas semanas. Desde *Últimas decisiones* puede deshacer una decisión mientras la
+  ausencia no haya empezado: la solicitud vuelve a estar pendiente.
 - **Cuadrante del equipo.** Calendario mensual con las ausencias de todo el equipo,
   filtrable por persona y por tipo. Se actualiza en directo (Phoenix PubSub): cuando
   alguien pide o se aprueba una ausencia, cambia en todas las pantallas abiertas sin
@@ -135,7 +136,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 262 tests: 1 doctest y 261 tests
+mix test         # 276 tests: 1 doctest y 275 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -186,6 +187,9 @@ usa SSL.
   (`SELECT ... FOR UPDATE`) mientras la cambian: si llegan dos a la vez, solo cuenta
   la primera. Pedir bloquea al usuario, para que dos solicitudes simultáneas no
   superen el saldo. Hay pruebas con conexiones reales a la base de datos.
+- **Deshacer no es solo cambiar el estado.** Una solicitud rechazada devuelve sus días,
+  y el empleado puede haber pedido otros después. Por eso, al deshacer un rechazo se
+  bloquea al empleado y se comprueban otra vez los solapes y el saldo.
 - **Los días se guardan al pedir.** Cada solicitud guarda sus días laborables. Si
   cambia la lista de festivos, las solicitudes antiguas no cambian.
 - **Permisos en el contexto.** Todas las funciones de `GestorAusencias.TimeOff`
@@ -248,6 +252,7 @@ takes a few seconds while the server starts.
 - **Approvals** (*Aprobaciones*): the team manager approves or rejects each request.
   A rejection needs a reason. The manager sees the balance left after the request and,
   when teammates are away on those days, a warning with a small calendar of those weeks.
+  A decision can be undone until the absence starts: the request is pending again.
 - **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
   person and type. It updates live over Phoenix PubSub when someone requests or
   gets an approval. Below it, who is away today and in the next two weeks.
@@ -285,7 +290,7 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 262 tests (1 doctest and 261 tests): working days and balances,
+`mix test` runs 276 tests (1 doctest and 275 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
 compiler warnings and formatting. GitHub Actions runs the same checks on every push
@@ -325,6 +330,9 @@ URL has `sslmode=require`, the connection uses SSL.
   (`SELECT ... FOR UPDATE`) while they change it, so of two at the same moment only
   the first counts. Creating a request locks the user, so two sent at once can't
   exceed the balance. Both are tested on real database connections.
+- **Undoing is more than changing the status**: a rejected request gave its days back,
+  and the employee may have asked for others since. So undoing a rejection locks the
+  employee and checks overlaps and balance again.
 - **Working days are stored** with each request, so changing the holiday list
   later does not rewrite history.
 - **Authorization lives in the context**: every `TimeOff` function takes the

@@ -303,6 +303,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       case event do
         :approved -> put_toast(socket, :info, review_message(request, "ha aprobado"))
         :rejected -> put_toast(socket, :error, review_message(request, "ha rechazado"))
+        :reopened -> put_toast(socket, :info, reopened_message(request))
         _ -> socket
       end
 
@@ -387,6 +388,11 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
 
   defp review_message(request, verb) do
     "#{reviewer_name(request)} #{verb} tu solicitud del #{format_range(request.start_date, request.end_date)}."
+  end
+
+  defp reopened_message(request) do
+    "Tu solicitud del #{format_range(request.start_date, request.end_date)} " <>
+      "vuelve a estar pendiente: se ha deshecho la decisión."
   end
 
   defp parse_year(value, allowed) do

@@ -228,6 +228,20 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
     assert has_element?(view, "#requests-#{rejected.id}-status", "Rechazada")
   end
 
+  test "says so when the manager undoes a decision", ctx do
+    day = next_week()
+    dates = [start_date: day, end_date: day]
+    request = rejected_request_fixture(ctx.employee, ctx.manager, dates)
+    {:ok, view, _html} = live(ctx.conn, ~p"/ausencias")
+    assert has_element?(view, "#requests-#{request.id}", "Coincide con la entrega")
+
+    {:ok, _} = TimeOff.reopen_request(Scope.for_user(ctx.manager), request.id)
+
+    assert has_element?(view, "#flash-info", "vuelve a estar pendiente")
+    assert has_element?(view, "#requests-#{request.id}-status", "Pendiente")
+    refute has_element?(view, "#requests-#{request.id}", "Coincide con la entrega")
+  end
+
   test "updates live when the manager approves", ctx do
     request = request_fixture(ctx.employee)
     {:ok, view, _html} = live(ctx.conn, ~p"/ausencias")

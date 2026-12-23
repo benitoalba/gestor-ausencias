@@ -47,7 +47,10 @@ defmodule GestorAusencias.TimeOffFixtures do
         end_date: ~D[2027-02-05]
       })
 
-    {:ok, request} = TimeOff.create_request(Scope.for_user(user), attrs, today: @today)
+    # Tests of a page that uses the real date may ask for days before the frozen one.
+    today = Enum.min([@today, attrs.start_date], Date)
+
+    {:ok, request} = TimeOff.create_request(Scope.for_user(user), attrs, today: today)
     request
   end
 
@@ -57,6 +60,18 @@ defmodule GestorAusencias.TimeOffFixtures do
 
     {:ok, request} =
       TimeOff.review_request(Scope.for_user(manager), request.id, :approved)
+
+    request
+  end
+
+  @doc "Creates a request and rejects it as `manager`."
+  def rejected_request_fixture(user, manager, attrs \\ %{}) do
+    request = request_fixture(user, attrs)
+
+    {:ok, request} =
+      TimeOff.review_request(Scope.for_user(manager), request.id, :rejected, %{
+        manager_comment: "Coincide con la entrega"
+      })
 
     request
   end

@@ -1,13 +1,14 @@
 defmodule GestorAusenciasWeb.ApprovalLive.Index do
   @moduledoc """
   "Aprobaciones": a manager's pending requests, with who else in the team
-  is off on the same days, and their latest decisions. Managers only.
+  is off on the same days, and their latest decisions, which can be undone.
+  Managers only.
   """
   use GestorAusenciasWeb, :live_view
 
   on_mount {GestorAusenciasWeb.UserAuth, :require_manager}
 
-  alias GestorAusencias.TimeOff
+  alias GestorAusencias.{LocalDate, TimeOff}
   alias GestorAusencias.Accounts.User
   alias GestorAusencias.TimeOff.{Request, WorkingDays}
 
@@ -178,16 +179,39 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
               class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm"
             >
               <.avatar user={request.user} size={:sm} />
-              <span class="w-36 font-medium">{User.display_name(request.user)}</span>
-              <span class="w-40">{format_range(request.start_date, request.end_date)}</span>
+              <span class="min-w-0 flex-1 font-medium sm:w-36 sm:flex-none">
+                {User.display_name(request.user)}
+              </span>
+              <%!-- Next to the name on phones, at the end of the line from sm up. --%>
+              <button
+                :if={Request.reopenable?(request, @today)}
+                type="button"
+                id={"#{dom_id}-undo"}
+                phx-click="reopen"
+                phx-value-id={request.id}
+                phx-disable-with="Deshaciendo..."
+                class="btn btn-ghost btn-sm text-base-content/70 sm:order-1 sm:ml-auto"
+                title="La solicitud vuelve a estar pendiente"
+              >
+                <.icon name="hero-arrow-uturn-left" class="size-4" /> Deshacer
+                <span class="sr-only">
+                  la decisión sobre {User.display_name(request.user)}, {format_range(
+                    request.start_date,
+                    request.end_date
+                  )}
+                </span>
+              </button>
+              <span class="basis-full sm:w-40 sm:basis-auto">
+                {format_range(request.start_date, request.end_date)}
+              </span>
               <span class="w-32"><.type_badge type={request.type} /></span>
               <.status_badge status={request.status} />
-              <span
+              <p
                 :if={request.manager_comment}
-                class="min-w-0 wrap-anywhere text-base-content/65"
+                class="basis-full wrap-anywhere text-base-content/65 sm:order-2 sm:pl-11"
               >
                 “{request.manager_comment}”
-              </span>
+              </p>
             </li>
           </ul>
         </div>
@@ -277,7 +301,23 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     {:noreply, put_toast(socket, :error, "Elige aprobar o rechazar.")}
   end
 
-  # Someone in the team created, cancelled or got a decision on a request.
+  # The list may be old: another tab may have undone it, or the employee may have
+  # asked for those days again. The error says which.
+  def handle_event("reopen", %{"id" => id}, socket) do
+    socket =
+      case TimeOff.reopen_request(socket.assigns.current_scope, id) do
+        {:ok, request} ->
+          name = User.display_name(request.user)
+          put_toast(socket, :info, "La solicitud de #{name} vuelve a estar pendiente.")
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          put_toast(socket, :error, "No se puede deshacer: #{error_text(changeset)}.")
+      end
+
+    {:noreply, load(socket)}
+  end
+
+  # Someone in the team created or cancelled a request, or a decision was made or undone.
   @impl true
   def handle_info({:time_off, _event, _request}, socket) do
     {:noreply, load(socket)}
@@ -316,15 +356,19 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
 
     socket
     |> assign(:drafts, drafts)
+    |> assign(:today, LocalDate.today())
     |> assign(:pending_count, length(items))
     |> stream(:pending, items, reset: true)
     |> stream(:recent, TimeOff.list_recent_reviews(scope), reset: true)
   end
 
   # "Indica el motivo del rechazo." / "Esta solicitud ya no está pendiente."
-  defp error_message(%Ecto.Changeset{errors: errors}) do
-    message = Enum.map_join(errors, "; ", fn {_field, error} -> translate_error(error) end)
-    {first, rest} = String.split_at(message, 1)
+  defp error_message(changeset) do
+    {first, rest} = changeset |> error_text() |> String.split_at(1)
     String.upcase(first) <> rest <> "."
+  end
+
+  defp error_text(%Ecto.Changeset{errors: errors}) do
+    Enum.map_join(errors, "; ", fn {_field, error} -> translate_error(error) end)
   end
 end

@@ -220,6 +220,42 @@ defmodule GestorAusencias.TimeOff do
     |> broadcast(decision)
   end
 
+  @doc """
+  Undoes the manager's decision on a request, which is pending again.
+
+  It fails once the absence has started, or if the employee has used the days of a
+  rejected request for something else (see `Request.reopen_changeset/2`).
+
+  Raises `Ecto.NoResultsError` like `review_request/4`.
+
+  ## Options
+
+    * `:today` - override today's date (for tests).
+  """
+  def reopen_request(%Scope{user: manager}, request_id, opts \\ []) do
+    in_transaction(fn ->
+      # Undoing a rejection takes days from the balance, like asking for them, so it
+      # waits for the same row as `create_request/3`: the employee's.
+      user_id =
+        Repo.one!(
+          from u in User,
+            join: r in Request,
+            on: r.user_id == u.id,
+            where: r.id == ^request_id and u.manager_id == ^manager.id,
+            select: u.id,
+            lock: fragment("FOR UPDATE OF ?", u)
+        )
+
+      from(r in Request, where: r.id == ^request_id, lock: "FOR UPDATE")
+      |> Repo.one!()
+      |> Request.reopen_changeset(
+        Keyword.put(opts, :active_requests, active_requests_of(user_id))
+      )
+      |> Repo.update()
+    end)
+    |> broadcast(:reopened)
+  end
+
   ## Team calendar
 
   @doc """

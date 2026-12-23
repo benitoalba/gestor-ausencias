@@ -328,6 +328,109 @@ defmodule GestorAusencias.TimeOffTest do
     end
   end
 
+  describe "reopen_request/3" do
+    setup ctx, do: %{manager_scope: Scope.for_user(ctx.manager)}
+
+    defp reopen(scope, request), do: TimeOff.reopen_request(scope, request.id, today: today())
+
+    test "undoes an approval: the request is pending again", ctx do
+      request = approved_request_fixture(ctx.employee, ctx.manager)
+
+      assert {:ok, reopened} = reopen(ctx.manager_scope, request)
+      assert reopened.status == :pending
+      assert reopened.reviewed_by_id == nil
+      assert reopened.reviewed_at == nil
+
+      # Its days were taken before and still are, now as pending ones.
+      assert [%Balance{approved: 0, pending: 5, available: 18} | _] =
+               TimeOff.list_balances(ctx.scope, 2027)
+    end
+
+    test "undoes a rejection: the days count again and the reason is gone", ctx do
+      request = rejected_request_fixture(ctx.employee, ctx.manager)
+      assert [%Balance{available: 23} | _] = TimeOff.list_balances(ctx.scope, 2027)
+
+      assert {:ok, %Request{status: :pending, manager_comment: nil}} =
+               reopen(ctx.manager_scope, request)
+
+      assert [%Balance{pending: 5, available: 18} | _] = TimeOff.list_balances(ctx.scope, 2027)
+    end
+
+    test "the request can be decided again", ctx do
+      request = rejected_request_fixture(ctx.employee, ctx.manager)
+      {:ok, _} = reopen(ctx.manager_scope, request)
+
+      assert {:ok, %Request{status: :approved, manager_comment: nil}} =
+               TimeOff.review_request(ctx.manager_scope, request.id, :approved)
+    end
+
+    test "not if the employee asked for some of those days since the rejection", ctx do
+      request = rejected_request_fixture(ctx.employee, ctx.manager)
+      request_fixture(ctx.employee, start_date: ~D[2027-02-05], end_date: ~D[2027-02-08])
+
+      assert {:error, changeset} = reopen(ctx.manager_scope, request)
+
+      assert "la persona ya tiene otra solicitud del 05/02/2027 al 08/02/2027" in errors_on(
+               changeset
+             ).start_date
+
+      assert %Request{status: :rejected} = Repo.get!(Request, request.id)
+    end
+
+    test "not if the employee has used up the balance since the rejection", ctx do
+      june = [start_date: ~D[2027-06-07], end_date: ~D[2027-06-25]]
+      july = [start_date: ~D[2027-07-05], end_date: ~D[2027-07-23]]
+      request = rejected_request_fixture(ctx.employee, ctx.manager, june)
+      request_fixture(ctx.employee, july)
+
+      assert {:error, changeset} = reopen(ctx.manager_scope, request)
+
+      assert "a la persona solo le quedan 8 días de vacaciones en 2027 y esta solicitud ocupa 15" in errors_on(
+               changeset
+             ).end_date
+    end
+
+    test "up to the day the absence starts, not later", ctx do
+      request = approved_request_fixture(ctx.employee, ctx.manager)
+      first_day = request.start_date
+
+      assert {:error, changeset} =
+               TimeOff.reopen_request(ctx.manager_scope, request.id,
+                 today: Date.add(first_day, 1)
+               )
+
+      assert "la ausencia ya ha empezado" in errors_on(changeset).start_date
+
+      assert {:ok, _} = TimeOff.reopen_request(ctx.manager_scope, request.id, today: first_day)
+    end
+
+    test "only a decided request, and only once", ctx do
+      request = approved_request_fixture(ctx.employee, ctx.manager)
+      {:ok, _} = reopen(ctx.manager_scope, request)
+
+      assert {:error, changeset} = reopen(ctx.manager_scope, request)
+      assert "esta decisión ya se había deshecho" in errors_on(changeset).status
+    end
+
+    test "neither another manager nor the employee can do it", ctx do
+      request = approved_request_fixture(ctx.employee, ctx.manager)
+
+      for scope <- [Scope.for_user(manager_fixture(name: "Otro Responsable")), ctx.scope] do
+        assert_raise Ecto.NoResultsError, fn -> reopen(scope, request) end
+      end
+    end
+
+    test "tells the team and the employee", ctx do
+      request = approved_request_fixture(ctx.employee, ctx.manager)
+      TimeOff.subscribe_team(ctx.manager_scope)
+      TimeOff.subscribe_own_requests(ctx.scope)
+
+      {:ok, _} = reopen(ctx.manager_scope, request)
+      assert_receive {:time_off, :reopened, %Request{status: :pending}}
+      assert_receive {:time_off, :reopened, %Request{status: :pending}}
+    end
+  end
+
   describe "manager lists" do
     test "list_pending_reviews/1 shows only pending requests of direct reports", ctx do
       pending = request_fixture(ctx.employee)

@@ -28,6 +28,9 @@ defmodule GestorAusencias.Demo do
 
   @password "vacaciones2027"
 
+  # Any fixed number: it identifies the lock taken while the data is reset.
+  @reset_lock 20_270_104
+
   @manager %{name: "Laura Gómez", email: "laura@example.com", role: :manager}
 
   @employees [
@@ -72,17 +75,8 @@ defmodule GestorAusencias.Demo do
   Only for the demo database: it removes all data.
   """
   def reset!(today \\ LocalDate.today()) do
-    {:ok, sessions} =
-      Repo.transact(fn ->
-        Repo.delete_all(Request)
-        sessions = Repo.all(from t in UserToken, where: t.context == "session")
-        Repo.delete_all(UserToken)
-        Repo.delete_all(User)
-        create_team!(today)
-        {:ok, sessions}
-      end)
-
-    UserAuth.disconnect_sessions(sessions)
+    reset_when(today, fn -> :reset end)
+    :ok
   end
 
   @doc """
@@ -91,19 +85,46 @@ defmodule GestorAusencias.Demo do
   Returns `:fresh` (nothing to do), `:reset` or `:created`.
   """
   def reset_if_stale!(today \\ LocalDate.today()) do
-    case Repo.get_by(User, email: @manager.email) do
-      nil ->
-        reset!(today)
-        :created
+    reset_when(today, fn ->
+      case Repo.get_by(User, email: @manager.email) do
+        nil -> :created
+        user -> if stale?(user, today), do: :reset, else: :fresh
+      end
+    end)
+  end
 
-      %User{inserted_at: created_at} ->
-        if Date.before?(LocalDate.from_utc(created_at), today) do
-          reset!(today)
-          :reset
-        else
-          :fresh
+  defp stale?(%User{inserted_at: created_at}, today) do
+    Date.before?(LocalDate.from_utc(created_at), today)
+  end
+
+  # Replaces all the data unless `check` returns `:fresh`. Returns its result.
+  #
+  # Two copies of the app can share the database, for example while a new version
+  # replaces the old one. The lock, held until the end of the transaction, makes the
+  # second one wait, and its check then finds the data the first one has just created.
+  defp reset_when(today, check) do
+    {:ok, {result, sessions}} =
+      Repo.transact(fn ->
+        Repo.query!("SELECT pg_advisory_xact_lock($1)", [@reset_lock])
+
+        case check.() do
+          :fresh -> {:ok, {:fresh, []}}
+          result -> {:ok, {result, replace_data!(today)}}
         end
-    end
+      end)
+
+    UserAuth.disconnect_sessions(sessions)
+    result
+  end
+
+  # Returns the sessions of the deleted accounts.
+  defp replace_data!(today) do
+    Repo.delete_all(Request)
+    sessions = Repo.all(from t in UserToken, where: t.context == "session")
+    Repo.delete_all(UserToken)
+    Repo.delete_all(User)
+    create_team!(today)
+    sessions
   end
 
   defp create_team!(today) do

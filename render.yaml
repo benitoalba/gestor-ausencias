@@ -1,0 +1,31 @@
+# Render settings for the public demo (https://render.com/docs/blueprint-spec).
+#
+# One free web service in Frankfurt, next to the Neon database, built from the
+# Dockerfile. Render stops it after 15 minutes without visits and starts it again on
+# the next one, which takes about a minute.
+
+services:
+  - type: web
+    # Also the address: https://gestor-ausencias-demo.onrender.com
+    name: gestor-ausencias-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    # Deploy each push to main once the tests pass on GitHub Actions.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      # The free plan has no command to run before a deploy, so the app updates the
+      # database when it starts.
+      - key: MIGRATE_ON_START
+        value: "true"
+      # A few database connections are enough for the demo and open faster on start.
+      - key: POOL_SIZE
+        value: "3"
+      # Secrets: Render asks for them once, when the service is created.
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY_BASE
+        sync: false

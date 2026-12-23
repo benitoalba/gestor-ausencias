@@ -30,6 +30,12 @@ if config_env() != :test and System.get_env("DEMO_MODE") in ~w(true 1) do
   config :gestor_ausencias, demo_accounts: true, public_demo: true
 end
 
+# MIGRATE_ON_START=true runs the database migrations when the app starts, for hosts
+# that can't run `bin/migrate` before a deploy. If one fails, the app doesn't start.
+if System.get_env("MIGRATE_ON_START") in ~w(true 1) do
+  config :gestor_ausencias, migrate_on_start: true
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :gestor_ausencias, GestorAusenciasWeb.Endpoint,
@@ -75,6 +81,9 @@ if config_env() == :prod do
     # seconds, so let requests wait for them instead of failing.
     queue_target: 5_000,
     queue_interval: 10_000,
+    # Check idle connections every 30 seconds instead of every second. Free hosting
+    # and databases limit traffic, and here it would be mostly these checks.
+    idle_interval: 30_000,
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
     socket_options: maybe_ipv6
@@ -91,7 +100,9 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
-  host = System.get_env("PHX_HOST") || "example.com"
+  # Render sets RENDER_EXTERNAL_HOSTNAME to the address it gave the app.
+  host =
+    System.get_env("PHX_HOST") || System.get_env("RENDER_EXTERNAL_HOSTNAME") || "example.com"
 
   config :gestor_ausencias, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 

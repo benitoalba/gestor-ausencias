@@ -11,6 +11,10 @@ defmodule GestorAusencias.Application do
       [
         GestorAusenciasWeb.Telemetry,
         GestorAusencias.Repo,
+        # Before the endpoint, so no page is served with an old database.
+        {Ecto.Migrator,
+         repos: Application.fetch_env!(:gestor_ausencias, :ecto_repos),
+         skip: not Application.get_env(:gestor_ausencias, :migrate_on_start, false)},
         {DNSCluster,
          query: Application.get_env(:gestor_ausencias, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: GestorAusencias.PubSub},

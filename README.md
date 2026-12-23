@@ -10,10 +10,10 @@
 Aplicación web para pedir y aprobar vacaciones y ausencias en un equipo pequeño.
 Hecha con Elixir, Phoenix LiveView y PostgreSQL.
 
-**Demo en vivo: <https://gestor-ausencias.fly.dev>.** Entra con un clic con
+**Demo en vivo: <https://gestor-ausencias-demo.onrender.com>.** Entra con un clic con
 cualquiera de las cuentas de demostración. Todos los visitantes comparten esas
 cuentas y los datos vuelven al estado inicial cada día. Si nadie la ha usado en un
-rato, la primera carga tarda unos segundos mientras arranca el servidor.
+rato, la primera carga puede tardar hasta un minuto mientras arranca el servidor.
 
 *[English version below](#english)*
 
@@ -149,10 +149,16 @@ las actualizaciones en directo, la API, la exportación a CSV y el modo demo.
 
 ## Despliegue
 
-La demo corre en [Fly.io](https://fly.io), en una máquina pequeña en Frankfurt que
-se para cuando nadie la usa, con la base de datos en [Neon](https://neon.com). Las
-dos están en sus planes gratuitos. La configuración está en [`fly.toml`](fly.toml) y
-el [`Dockerfile`](Dockerfile) sale de `mix phx.gen.release --docker`.
+La demo corre en [Render](https://render.com), en un servidor pequeño en Frankfurt
+que se para cuando nadie la usa, con la base de datos en [Neon](https://neon.com). Los
+dos servicios están en sus planes gratuitos. La configuración está en
+[`render.yaml`](render.yaml) y el [`Dockerfile`](Dockerfile) sale de
+`mix phx.gen.release --docker`.
+
+Cada push a `main` se despliega solo, después de pasar los tests en GitHub Actions. El
+plan gratuito no permite ejecutar un comando antes de cada despliegue, así que las
+migraciones se ejecutan al arrancar la aplicación (`MIGRATE_ON_START=true`). Si una
+falla, la aplicación no arranca y sigue funcionando la versión anterior.
 
 Con la variable `DEMO_MODE=true`, la aplicación funciona como demo pública:
 
@@ -164,18 +170,17 @@ Con la variable `DEMO_MODE=true`, la aplicación funciona como demo pública:
 - Una pestaña que lleva 5 minutos en segundo plano se desconecta, para que el
   servidor y la base de datos puedan pararse.
 
-Para desplegar tu propia copia, cambia `app` y `PHX_HOST` en `fly.toml` y ejecuta:
+Para desplegar tu propia copia:
 
-```bash
-fly apps create NOMBRE_DE_TU_APP
-fly secrets set SECRET_KEY_BASE=$(mix phx.gen.secret)
-fly secrets set DATABASE_URL="postgresql://...?sslmode=require"
-fly deploy --ha=false
-```
+1. Crea una base de datos PostgreSQL, por ejemplo en Neon.
+2. Haz un fork del repositorio y cambia `name` en `render.yaml`.
+3. En Render, elige *New > Blueprint* y conecta tu repositorio.
+4. Escribe los dos secretos que pide: `DATABASE_URL`
+   (`postgresql://...?sslmode=require`) y `SECRET_KEY_BASE` (créalo con
+   `mix phx.gen.secret`).
 
-Las migraciones se ejecutan solas en cada despliegue (`release_command` en
-`fly.toml`). Si la dirección de la base de datos lleva `sslmode=require`, la conexión
-usa SSL.
+Si la dirección de la base de datos lleva `sslmode=require`, la conexión usa SSL. La
+imagen de Docker también sirve en otros servidores: define `PHX_HOST` con tu dominio.
 
 ## Decisiones de diseño
 
@@ -234,10 +239,10 @@ lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
 A web app for a small team to request and approve vacation and other absences.
 Built with Elixir, Phoenix LiveView and PostgreSQL. The interface is in Spanish.
 
-**Live demo: <https://gestor-ausencias.fly.dev>.** Sign in with one click as any
+**Live demo: <https://gestor-ausencias-demo.onrender.com>.** Sign in with one click as any
 of the demo accounts. Every visitor shares those accounts, and the data goes back
 to its starting state every day. If nobody has used it for a while, the first page
-takes a few seconds while the server starts.
+can take up to a minute while the server starts.
 
 ## Features
 
@@ -298,10 +303,15 @@ and pull request.
 
 ## Deployment
 
-The demo runs on [Fly.io](https://fly.io), on one small machine in Frankfurt that
+The demo runs on [Render](https://render.com), on one small server in Frankfurt that
 stops when nobody is using it, with the database on [Neon](https://neon.com). Both
-are on their free plans. The settings are in [`fly.toml`](fly.toml), and the
+are on their free plans. The settings are in [`render.yaml`](render.yaml), and the
 [`Dockerfile`](Dockerfile) comes from `mix phx.gen.release --docker`.
+
+Every push to `main` is deployed once the tests pass on GitHub Actions. The free plan
+can't run a command before each deploy, so migrations run when the app starts
+(`MIGRATE_ON_START=true`). If one fails, the app doesn't start and the previous
+version keeps running.
 
 With `DEMO_MODE=true` the app runs as a public demo: the login page lists the
 accounts with one-click sign-in, no email is sent (so there is no magic link), the
@@ -309,17 +319,17 @@ accounts' email and password cannot be changed, and the data is reset once a day
 (`GestorAusencias.Demo.DailyReset`). A browser tab left in the background for
 5 minutes disconnects so the server and the database can stop.
 
-To deploy your own copy, change `app` and `PHX_HOST` in `fly.toml`, then run:
+To deploy your own copy:
 
-```bash
-fly apps create YOUR_APP_NAME
-fly secrets set SECRET_KEY_BASE=$(mix phx.gen.secret)
-fly secrets set DATABASE_URL="postgresql://...?sslmode=require"
-fly deploy --ha=false
-```
+1. Create a PostgreSQL database, for example on Neon.
+2. Fork the repository and change `name` in `render.yaml`.
+3. In Render, choose *New > Blueprint* and connect your repository.
+4. Enter the two secrets it asks for: `DATABASE_URL`
+   (`postgresql://...?sslmode=require`) and `SECRET_KEY_BASE` (create it with
+   `mix phx.gen.secret`).
 
-Migrations run on every deploy (`release_command` in `fly.toml`). When the database
-URL has `sslmode=require`, the connection uses SSL.
+When the database URL has `sslmode=require`, the connection uses SSL. The Docker image
+works on other hosts too: set `PHX_HOST` to your domain.
 
 ## Design notes
 

@@ -1,7 +1,8 @@
 defmodule GestorAusenciasWeb.CalendarLive.Index do
   @moduledoc """
   "Cuadrante del equipo": a month grid with one row per team member and
-  one column per day. Approved absences are solid, pending ones striped.
+  one column per day. Approved absences are solid bars, pending ones striped.
+  Under it, who is away today and in the next two weeks.
 
   Filters and the month live in the URL (`?mes=2027-02&empleado=3&tipo=vacaciones`,
   read by `GestorAusenciasWeb.CalendarParams`), so a filtered view can be
@@ -12,8 +13,11 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
   alias GestorAusencias.{Accounts, LocalDate, TimeOff}
   alias GestorAusencias.Accounts.User
-  alias GestorAusencias.TimeOff.{AbsenceType, WorkingDays}
+  alias GestorAusencias.TimeOff.{AbsenceType, Request, WorkingDays}
   alias GestorAusenciasWeb.CalendarParams
+
+  # How far ahead "Próximas ausencias" looks.
+  @upcoming_days 14
 
   @impl true
   def render(assigns) do
@@ -162,16 +166,26 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
               <td
                 :for={day <- @days}
                 class={[
-                  "border-b border-base-200 px-px py-1.5",
+                  "h-11 border-b border-base-200 p-0",
                   !WorkingDays.working_day?(day, @holidays) && "bg-base-200",
-                  day == @today && "bg-accent/5"
+                  day == @today && "bg-accent/5",
+                  @bars[{member.id, day}] && "relative"
                 ]}
               >
-                <.cell
-                  absence={@cells[{member.id, day}]}
-                  id={"cell-#{member.id}-#{Date.to_iso8601(day)}"}
-                  working_day={WorkingDays.working_day?(day, @holidays)}
-                />
+                <div
+                  :if={bar = @bars[{member.id, day}]}
+                  class="absolute inset-y-2"
+                  style={bar_style(bar)}
+                >
+                  <.absence_bar
+                    absence={bar.absence}
+                    first={bar.first}
+                    last={bar.last}
+                    holidays={@holidays}
+                    id={"absence-#{bar.absence.id}"}
+                    class="h-full"
+                  />
+                </div>
               </td>
               <td class="border-b border-base-200 px-3 text-right text-sm font-medium tabular-nums">
                 {Map.get(@days_off, member.id, 0)}
@@ -201,6 +215,52 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
         </span>
       </p>
 
+      <div class="mt-8 grid gap-4 lg:grid-cols-2">
+        <.summary_card id="away-today" title="Hoy fuera">
+          <p
+            :if={!WorkingDays.working_day?(@today, @holidays)}
+            class="mt-2 text-sm text-base-content/65"
+          >
+            Hoy no es laborable{if @holidays[@today], do: ": #{@holidays[@today]}"}.
+          </p>
+          <p
+            :if={WorkingDays.working_day?(@today, @holidays) && @away_today == []}
+            class="mt-2 text-sm text-base-content/65"
+          >
+            Hoy no falta nadie.
+          </p>
+          <ul
+            :if={WorkingDays.working_day?(@today, @holidays) && @away_today != []}
+            class="mt-1 divide-y divide-base-300"
+          >
+            <.summary_row
+              :for={absence <- @away_today}
+              id={"away-#{absence.id}"}
+              absence={absence}
+            >
+              {if absence.end_date == @today,
+                do: "Solo queda hoy",
+                else: "Hasta el #{format_date(absence.end_date)}"}
+            </.summary_row>
+          </ul>
+        </.summary_card>
+
+        <.summary_card id="upcoming" title="Próximas dos semanas">
+          <p :if={@upcoming == []} class="mt-2 text-sm text-base-content/65">
+            No hay más ausencias previstas.
+          </p>
+          <ul :if={@upcoming != []} class="mt-1 divide-y divide-base-300">
+            <.summary_row
+              :for={absence <- @upcoming}
+              id={"upcoming-#{absence.id}"}
+              absence={absence}
+            >
+              {format_range(absence.start_date, absence.end_date)} · {days_label(absence.working_days)}
+            </.summary_row>
+          </ul>
+        </.summary_card>
+      </div>
+
       <script :type={Phoenix.LiveView.ColocatedHook} name=".ScrollToToday">
         // When the month shown changes, scroll the grid so today is in view,
         // with a few days before it. Live updates of the same month don't move it.
@@ -221,31 +281,50 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
     """
   end
 
-  attr :absence, :any, required: true
   attr :id, :string, required: true
-  attr :working_day, :boolean, required: true
+  attr :title, :string, required: true
+  slot :inner_block, required: true
 
-  defp cell(%{absence: nil} = assigns) do
+  defp summary_card(assigns) do
     ~H"""
-    <div class="h-7"></div>
+    <section
+      id={@id}
+      aria-labelledby={"#{@id}-title"}
+      class="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm"
+    >
+      <h2 id={"#{@id}-title"} class="text-base font-semibold">{@title}</h2>
+      {render_slot(@inner_block)}
+    </section>
     """
   end
 
-  defp cell(assigns) do
+  attr :absence, Request, required: true
+  attr :id, :string, required: true
+  slot :inner_block, required: true
+
+  defp summary_row(assigns) do
     ~H"""
-    <div
-      id={@id}
-      data-status={@absence.status}
-      title={"#{User.display_name(@absence.user)} · #{type_label(@absence.type)} · #{status_label(@absence.status)} · #{format_range(@absence.start_date, @absence.end_date)}"}
-      class={[
-        "h-7 rounded-sm transition",
-        type_color(@absence.type),
-        @absence.status == :pending && "pending-stripes opacity-85 dark:opacity-70",
-        !@working_day && "opacity-30"
-      ]}
-    >
-    </div>
+    <li id={@id} class="flex items-center gap-3 py-2.5 text-sm last:pb-0">
+      <.avatar user={@absence.user} size={:sm} />
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-medium">{User.display_name(@absence.user)}</p>
+        <p class="text-xs text-base-content/65">{render_slot(@inner_block)}</p>
+      </div>
+      <.status_badge :if={@absence.status == :pending} status={:pending} />
+      <span class="hidden sm:inline"><.type_badge type={@absence.type} /></span>
+    </li>
     """
+  end
+
+  # How far to place a bar from its first day's left edge, and how wide it is. A
+  # bar is one element over several columns, so its stripes and corners don't
+  # break between days. Two bars side by side keep a small gap.
+  defp bar_style(%{absence: absence, first: first, last: last}) do
+    left = if Date.before?(absence.start_date, first), do: 0, else: 2
+    right = if Date.after?(absence.end_date, last), do: 0, else: 2
+    days = Date.diff(last, first) + 1
+
+    "left: #{left}px; width: calc(#{days * 100}% - #{left + right}px)"
   end
 
   @impl true
@@ -272,7 +351,8 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
      |> assign(:month, month)
      |> assign(:filters, filters)
      |> assign(:filter_form, filter_form(filters))
-     |> load_month()}
+     |> load_month()
+     |> load_summary()}
   end
 
   @impl true
@@ -284,7 +364,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
   @impl true
   def handle_info({:time_off, _event, _request}, socket) do
-    {:noreply, load_month(socket)}
+    {:noreply, socket |> load_month() |> load_summary()}
   end
 
   ## Data
@@ -297,22 +377,19 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
     absences = TimeOff.list_team_absences(socket.assigns.current_scope, first, last, filters)
 
-    cells =
-      for absence <- absences,
-          day <-
-            Date.range(
-              Enum.max([absence.start_date, first], Date),
-              Enum.min([absence.end_date, last], Date)
-            ),
-          into: %{},
-          do: {{absence.user_id, day}, absence}
+    # The part of each absence that falls in this month, by person and first day.
+    bars =
+      Map.new(absences, fn absence ->
+        first = Enum.max([absence.start_date, first], Date)
+        last = Enum.min([absence.end_date, last], Date)
+        {{absence.user_id, first}, %{absence: absence, first: first, last: last}}
+      end)
 
     days_off =
-      cells
-      |> Enum.filter(fn {{_user_id, day}, _absence} ->
-        WorkingDays.working_day?(day, holidays)
+      Enum.reduce(bars, %{}, fn {{user_id, _day}, bar}, days_off ->
+        days = WorkingDays.count(bar.first, bar.last, holidays)
+        Map.update(days_off, user_id, days, &(&1 + days))
       end)
-      |> Enum.frequencies_by(fn {{user_id, _day}, _absence} -> user_id end)
 
     rows = if filters.user_id, do: Enum.filter(team, &(&1.id == filters.user_id)), else: team
 
@@ -325,11 +402,27 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
     assign(socket,
       days: days,
-      cells: cells,
+      bars: bars,
       days_off: days_off,
       rows: rows,
       month_holidays: month_holidays
     )
+  end
+
+  # Who is away now and soon, whatever month and filters are on screen.
+  defp load_summary(socket) do
+    today = socket.assigns.today
+    until = Date.add(today, @upcoming_days)
+
+    {started, upcoming} =
+      socket.assigns.current_scope
+      |> TimeOff.list_team_absences(today, until)
+      |> Enum.split_with(&(not Date.after?(&1.start_date, today)))
+
+    # A pending request that has already started doesn't mean the person is away.
+    away_today = Enum.filter(started, &(&1.status == :approved))
+
+    assign(socket, away_today: away_today, upcoming: upcoming)
   end
 
   ## URL params

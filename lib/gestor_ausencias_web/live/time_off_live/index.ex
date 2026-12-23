@@ -1,13 +1,13 @@
 defmodule GestorAusenciasWeb.TimeOffLive.Index do
   @moduledoc """
-  "Mis ausencias": the employee's balance, the request form and the list
-  of their requests. Updates live when their manager reviews a request.
+  "Mis ausencias": the employee's balance and next absence, the request form
+  and the list of their requests. Updates live when their manager reviews a request.
   """
   use GestorAusenciasWeb, :live_view
 
   alias GestorAusencias.{Accounts, LocalDate, TimeOff}
   alias GestorAusencias.Accounts.User
-  alias GestorAusencias.TimeOff.{AbsenceType, WorkingDays}
+  alias GestorAusencias.TimeOff.{AbsenceType, Request, WorkingDays}
 
   @impl true
   def render(assigns) do
@@ -48,8 +48,9 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
         </nav>
       </div>
 
-      <section class="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Saldo">
+      <section class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Resumen">
         <.balance_card :for={balance <- @balances} balance={balance} />
+        <.next_absence_card request={@next_absence} today={@today} />
       </section>
 
       <div class="mt-8 grid items-start gap-6 lg:grid-cols-5">
@@ -187,6 +188,44 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
     """
   end
 
+  attr :request, Request, default: nil
+  attr :today, Date, required: true
+
+  defp next_absence_card(assigns) do
+    ~H"""
+    <div
+      id="next-absence"
+      class="flex flex-col justify-center rounded-box border border-accent/20 bg-accent/5 p-5 shadow-sm sm:max-lg:col-span-2"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-sm font-medium text-accent">Próxima ausencia</h2>
+        <.status_badge :if={@request} status={@request.status} />
+      </div>
+      <%= if @request do %>
+        <p class="mt-2 text-xl font-semibold tracking-tight">
+          {starts_in(@request.start_date, @today)}
+        </p>
+        <p class="mt-1 text-sm">{format_range(@request.start_date, @request.end_date)}</p>
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-base-content/70">
+          <.type_badge type={@request.type} />
+          <span>{days_label(@request.working_days)}</span>
+        </div>
+      <% else %>
+        <p class="mt-2 text-sm text-base-content/70">No tienes ninguna ausencia a la vista.</p>
+      <% end %>
+    </div>
+    """
+  end
+
+  defp starts_in(start_date, today) do
+    case Date.diff(start_date, today) do
+      0 -> "Empieza hoy"
+      1 -> "Empieza mañana"
+      days when days > 1 -> "Faltan #{days} días"
+      _ -> "Ya ha empezado"
+    end
+  end
+
   @impl true
   def mount(_params, _session, socket) do
     scope = socket.assigns.current_scope
@@ -291,8 +330,18 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
     requests = TimeOff.list_own_requests(socket.assigns.current_scope)
 
     socket
+    |> assign(:next_absence, next_absence(requests, socket.assigns.today))
     |> assign(:requests_count, length(requests))
     |> stream(:requests, requests, reset: true)
+  end
+
+  # The first request, pending or approved, that isn't over yet.
+  defp next_absence(requests, today) do
+    requests
+    |> Enum.filter(
+      &(&1.status in Request.active_statuses() and not Date.before?(&1.end_date, today))
+    )
+    |> Enum.min_by(& &1.start_date, Date, fn -> nil end)
   end
 
   defp load_balances(socket) do

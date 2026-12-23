@@ -115,15 +115,21 @@ defmodule GestorAusencias.Demo do
     )
 
     request!(carlos, :asuntos_propios, span(today, -7, 1), today, {:approved, manager})
-    request!(lucia, :vacaciones, span(today, 3, 4), today, {:approved, manager})
+    # Away today, so the calendar has something to say about it.
+    request!(lucia, :vacaciones, span(today, -2, 4), today, {:approved, manager})
     request!(marta, :asuntos_propios, span(today, 5, 1), today, {:approved, manager})
 
     # Two pending requests on overlapping days: the manager sees a warning.
-    request!(carlos, :vacaciones, span(today, 10, 5), today)
-    request!(javier, :vacaciones, span(today, 12, 3), today)
+    {carlos_first, _} = carlos_days = span(today, 10, 5)
+    request!(carlos, :vacaciones, carlos_days, today)
+    request!(javier, :vacaciones, span(carlos_first, 1, 3), today)
 
     request!(ana, :vacaciones, span(today, 20, 2), today, {:rejected, manager},
       comment: "Coincide con la entrega del proyecto. ¿Puedes moverlo una semana?"
+    )
+
+    request!(ana, :vacaciones, span(today, 27, 2), today, {:approved, manager},
+      comment: "Perfecto, gracias por cambiarlo."
     )
   end
 
@@ -140,23 +146,18 @@ defmodule GestorAusencias.Demo do
   end
 
   # First and last day of a request of `days` working days, starting on the
-  # first working day `offset` days from today. Never crosses into next year.
-  defp span(today, offset, days) do
-    first = WorkingDays.next_working_day(Date.add(today, offset))
-    {first, walk(first, first, days - 1)}
+  # first working day `offset` days from `date`. A request can't cross into the
+  # next year, so one that doesn't fit before 31 December starts in January.
+  defp span(date, offset, days) do
+    first = WorkingDays.next_working_day(Date.add(date, offset))
+    last = Enum.reduce(2..days//1, first, fn _, day -> next_working_day_after(day) end)
+
+    if first.year == last.year,
+      do: {first, last},
+      else: span(Date.new!(last.year, 1, 1), 0, days)
   end
 
-  defp walk(_first, last, 0), do: last
-
-  defp walk(first, last, remaining) do
-    next = Date.add(last, 1)
-
-    cond do
-      next.year != first.year -> last
-      WorkingDays.working_day?(next) -> walk(first, next, remaining - 1)
-      true -> walk(first, next, remaining)
-    end
-  end
+  defp next_working_day_after(day), do: WorkingDays.next_working_day(Date.add(day, 1))
 
   # Creates the request as if it was made 45 days ago, then reviews it.
   defp request!(user, type, {first, last}, today, review \\ nil, opts \\ []) do

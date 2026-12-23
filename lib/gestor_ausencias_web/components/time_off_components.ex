@@ -1,7 +1,7 @@
 defmodule GestorAusenciasWeb.TimeOffComponents do
   @moduledoc """
   UI building blocks for the time-off screens: badges, avatars, balance
-  cards and Spanish date formatting. Imported into every LiveView and
+  cards, absence bars and Spanish date formatting. Imported into every LiveView and
   template through `GestorAusenciasWeb.html_helpers/0`.
 
   Tailwind only generates classes it can find written out in full in the
@@ -13,7 +13,7 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   alias GestorAusencias.Accounts.User
   alias GestorAusencias.LocalDate
-  alias GestorAusencias.TimeOff.{AbsenceType, Balance}
+  alias GestorAusencias.TimeOff.{AbsenceType, Balance, Request, WorkingDays}
 
   ## Dates
 
@@ -78,8 +78,8 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   ## Colours
 
-  # Cell colour of each absence type in the calendar and its legend. The light
-  # theme uses a darker sky so the blocks stand out from white cells at 3:1.
+  # Colour of each absence type in the calendar and its legend. The light theme
+  # uses a darker sky so the bars stand out from white cells at 3:1.
   @type_colors %{
     vacaciones: "bg-sky-600 dark:bg-sky-500",
     asuntos_propios: "bg-violet-500"
@@ -87,6 +87,14 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   @doc "Solid background class for an absence type."
   def type_color(type), do: Map.get(@type_colors, type, "bg-slate-500")
+
+  # The same colours, for the balance rings.
+  @type_strokes %{
+    vacaciones: "stroke-sky-600 dark:stroke-sky-500",
+    asuntos_propios: "stroke-violet-500"
+  }
+
+  defp type_stroke(type), do: Map.get(@type_strokes, type, "stroke-slate-500")
 
   ## Components
 
@@ -186,48 +194,129 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
     |> String.upcase()
   end
 
-  @doc "Remaining days of one absence type, with a progress bar."
+  @doc """
+  Remaining days of one absence type. The ring shows what the number says: the
+  days left, then the ones waiting for approval in a lighter tone.
+  """
   attr :balance, Balance, required: true
 
   def balance_card(assigns) do
     ~H"""
     <div
       id={"balance-#{@balance.type}"}
-      class="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm"
+      class="flex items-center gap-5 rounded-box border border-base-300 bg-base-100 p-5 shadow-sm"
     >
-      <div class="flex items-center justify-between">
+      <div class="relative grid shrink-0 place-items-center">
+        <svg viewBox="0 0 36 36" class="size-24 -rotate-90" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" stroke-width="3" class="stroke-base-300" />
+          <circle
+            cx="18"
+            cy="18"
+            r="16"
+            stroke-width="3"
+            pathLength="100"
+            stroke-dasharray={ring_dash(@balance.available, @balance.allowance)}
+            class={type_stroke(@balance.type)}
+          />
+          <circle
+            :if={@balance.pending > 0}
+            cx="18"
+            cy="18"
+            r="16"
+            stroke-width="3"
+            pathLength="100"
+            stroke-dasharray={ring_dash(@balance.pending, @balance.allowance)}
+            stroke-dashoffset={-percent(@balance.available, @balance.allowance)}
+            class={["opacity-40", type_stroke(@balance.type)]}
+          />
+        </svg>
+        <span class="absolute text-3xl font-semibold tracking-tight tabular-nums">
+          {@balance.available}
+        </span>
+      </div>
+      <div class="min-w-0">
         <.type_badge type={@balance.type} />
-        <span class="text-xs text-base-content/65">{@balance.year}</span>
+        <p class="mt-1 text-sm">de {@balance.allowance} días disponibles en {@balance.year}</p>
+        <p class="mt-2 text-xs text-base-content/65">
+          {days_label(@balance.approved, "aprobado")}<br />
+          {days_label(@balance.pending, "pendiente")}
+        </p>
       </div>
-      <p class="mt-3 flex items-baseline gap-1.5">
-        <span class="text-3xl font-semibold tracking-tight">{@balance.available}</span>
-        <span class="text-sm text-base-content/65">de {@balance.allowance} días disponibles</span>
-      </p>
-      <div
-        class="mt-3 flex h-2 overflow-hidden rounded-full bg-base-200"
-        role="img"
-        aria-label={"#{days_label(@balance.approved, "aprobado")}, #{days_label(@balance.pending, "pendiente")} de aprobar"}
-      >
-        <div
-          class={["h-full", type_color(@balance.type)]}
-          style={"width: #{percent(@balance.approved, @balance.allowance)}%"}
-        >
-        </div>
-        <div
-          class={["pending-stripes h-full opacity-60", type_color(@balance.type)]}
-          style={"width: #{percent(@balance.pending, @balance.allowance)}%"}
-        >
-        </div>
-      </div>
-      <p class="mt-2 text-xs text-base-content/65">
-        {days_label(@balance.approved, "aprobado")} · {days_label(@balance.pending, "pendiente")}
-      </p>
     </div>
     """
   end
 
+  # A dash as long as the days, then a gap. A full ring has no dash: its two ends
+  # would leave a thin line where they meet.
+  defp ring_dash(days, total) do
+    case percent(days, total) do
+      100 -> "none"
+      percent -> "#{percent} 100"
+    end
+  end
+
   defp percent(_days, 0), do: 0
-  defp percent(days, total), do: min(100, round(days * 100 / total))
+  defp percent(days, total), do: (days * 100 / total) |> round() |> max(0) |> min(100)
+
+  @doc """
+  An absence as one continuous bar, from `first` to `last`: the part of it that
+  is on screen. Pending absences are striped, days that don't count (weekends and
+  holidays) are lighter, and an end that is cut off is square.
+  """
+  attr :absence, Request, required: true
+  attr :first, Date, required: true
+  attr :last, Date, required: true
+  attr :holidays, :map, required: true
+  attr :id, :string, default: nil
+  attr :class, :any, default: nil
+
+  def absence_bar(assigns) do
+    # Working days and days off in turns, each with its length: one piece for a
+    # whole weekend, because two would show a line between them.
+    pieces =
+      assigns.first
+      |> Date.range(assigns.last)
+      |> Enum.chunk_by(&WorkingDays.working_day?(&1, assigns.holidays))
+      |> Enum.map(&{WorkingDays.working_day?(hd(&1), assigns.holidays), length(&1)})
+
+    assigns = assign(assigns, :pieces, pieces)
+
+    ~H"""
+    <div
+      id={@id}
+      data-status={@absence.status}
+      role="img"
+      aria-label={absence_label(@absence)}
+      title={absence_label(@absence)}
+      class={[
+        "flex overflow-hidden rounded-md",
+        Date.before?(@absence.start_date, @first) && "rounded-l-none",
+        Date.after?(@absence.end_date, @last) && "rounded-r-none",
+        type_color(@absence.type),
+        @absence.status == :pending && "pending-stripes opacity-85 dark:opacity-70",
+        @class
+      ]}
+    >
+      <span
+        :for={{working?, days} <- @pieces}
+        style={"flex: #{days}"}
+        class={!working? && "bg-base-100/70"}
+      ></span>
+    </div>
+    """
+  end
+
+  defp absence_label(absence) do
+    Enum.join(
+      [
+        User.display_name(absence.user),
+        type_label(absence.type),
+        status_label(absence.status),
+        format_range(absence.start_date, absence.end_date)
+      ],
+      " · "
+    )
+  end
 
   @doc "Friendly empty state for lists."
   attr :icon, :string, required: true

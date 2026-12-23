@@ -9,6 +9,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
 
   alias GestorAusencias.TimeOff
   alias GestorAusencias.Accounts.User
+  alias GestorAusencias.TimeOff.{Request, WorkingDays}
 
   @impl true
   def render(assigns) do
@@ -43,7 +44,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
             id={dom_id}
             class="rounded-box border border-base-300 bg-base-100 p-5 shadow-sm"
           >
-            <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
               <div class="flex items-center gap-3">
                 <.avatar user={item.request.user} />
                 <div>
@@ -68,29 +69,25 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
               “{item.request.employee_comment}”
             </p>
 
-            <div class="mt-3 flex flex-wrap gap-2 text-sm">
-              <span class="rounded-lg bg-base-200 px-2.5 py-1">
-                Saldo de {String.downcase(type_label(item.request.type))} en {item.balance.year}:
-                <span class="font-medium">{days_label(item.balance.available)}</span>
-                tras esta solicitud
-              </span>
-            </div>
-
             <div
               :if={item.overlaps != []}
               id={"#{dom_id}-overlaps"}
-              class="mt-3 flex gap-2.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-400/25"
+              class="mt-4 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center"
             >
-              <.icon name="hero-exclamation-triangle" class="mt-0.5 size-4 shrink-0" />
-              <div>
-                <p class="font-medium">También ausentes esos días:</p>
-                <ul class="mt-1 space-y-0.5">
-                  <li :for={other <- item.overlaps}>
-                    {User.display_name(other.user)} · {format_range(other.start_date, other.end_date)} ({String.downcase(
-                      status_label(other.status)
-                    )})
-                  </li>
-                </ul>
+              <.team_strip request={item.request} overlaps={item.overlaps} holidays={@holidays} />
+              <div class="flex gap-2 text-sm text-amber-900 dark:text-amber-200">
+                <.icon name="hero-exclamation-triangle" class="mt-0.5 size-4 shrink-0" />
+                <div>
+                  <p class="font-medium">También ausentes esos días:</p>
+                  <ul class="mt-1 space-y-0.5">
+                    <li :for={other <- item.overlaps}>
+                      {User.display_name(other.user)} · {format_range(
+                        other.start_date,
+                        other.end_date
+                      )} ({String.downcase(status_label(other.status))})
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
 
@@ -102,36 +99,63 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
               class="mt-4 border-t border-base-300 pt-4"
             >
               <input type="hidden" name="request_id" value={item.request.id} />
-              <.input
-                field={item.form[:manager_comment]}
-                id={"#{dom_id}-comment"}
-                type="textarea"
-                phx-debounce="300"
-                rows="2"
-                label="Comentario para el empleado"
-                placeholder="Obligatorio si la rechazas"
-              />
-              <div class="flex justify-end gap-2">
-                <button
-                  type="submit"
-                  name="decision"
-                  value="rejected"
-                  id={"#{dom_id}-reject"}
-                  class="btn border-current bg-transparent text-rose-700 shadow-none hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-400/10"
-                  phx-disable-with="Rechazando..."
-                >
-                  <.icon name="hero-x-mark" class="size-4" /> Rechazar
-                </button>
-                <button
-                  type="submit"
-                  name="decision"
-                  value="approved"
-                  id={"#{dom_id}-approve"}
-                  class="btn btn-primary"
-                  phx-disable-with="Aprobando..."
-                >
-                  <.icon name="hero-check" class="size-4" /> Aprobar
-                </button>
+              <%!-- Most requests are approved without a comment, so the field only
+                   shows when it is asked for, or needed to reject. --%>
+              <div
+                :if={item.commenting?}
+                id={"#{dom_id}-comment-box"}
+                phx-mounted={JS.focus(to: "##{dom_id}-comment")}
+              >
+                <.input
+                  field={item.form[:manager_comment]}
+                  id={"#{dom_id}-comment"}
+                  type="textarea"
+                  phx-debounce="300"
+                  rows="2"
+                  label="Comentario para el empleado"
+                  placeholder="Obligatorio si la rechazas"
+                />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-base-content/70">
+                  Le quedarían
+                  <span class="font-medium text-base-content">{days_label(item.balance.available)}</span>
+                  de {String.downcase(type_label(item.request.type))} en {item.balance.year}
+                </p>
+                <div class="flex w-full gap-2 sm:ml-auto sm:w-auto">
+                  <button
+                    :if={!item.commenting?}
+                    type="button"
+                    id={"#{dom_id}-add-comment"}
+                    phx-click="comment"
+                    phx-value-id={item.request.id}
+                    class="btn btn-ghost text-base-content/70"
+                    title="Añadir un comentario para el empleado"
+                  >
+                    <.icon name="hero-chat-bubble-left-ellipsis" class="size-4" />
+                    <span class="sr-only sm:not-sr-only">Comentar</span>
+                  </button>
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="rejected"
+                    id={"#{dom_id}-reject"}
+                    class="btn flex-1 border-current bg-transparent text-rose-700 shadow-none hover:bg-rose-50 sm:flex-none dark:text-rose-400 dark:hover:bg-rose-400/10"
+                    phx-disable-with="Rechazando..."
+                  >
+                    <.icon name="hero-x-mark" class="size-4" /> Rechazar
+                  </button>
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="approved"
+                    id={"#{dom_id}-approve"}
+                    class="btn btn-primary flex-1 sm:flex-none"
+                    phx-disable-with="Aprobando..."
+                  >
+                    <.icon name="hero-check" class="size-4" /> Aprobar
+                  </button>
+                </div>
               </div>
             </.form>
           </li>
@@ -172,6 +196,75 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     """
   end
 
+  attr :request, Request, required: true
+  attr :overlaps, :list, required: true
+  attr :holidays, :map, required: true
+
+  # The weeks of the request in small: the requester's bar, and one line for each
+  # person who is away on some of the same days. The text next to it says the same.
+  defp team_strip(assigns) do
+    %{request: request, overlaps: overlaps} = assigns
+    first = Date.beginning_of_week(request.start_date)
+    last = Date.end_of_week(request.end_date)
+
+    rows =
+      [request | overlaps]
+      |> Enum.group_by(& &1.user_id)
+      |> Map.values()
+      |> Enum.sort_by(&(hd(&1).user_id != request.user_id))
+
+    assigns =
+      assign(assigns, first: first, days: Date.range(first, last), last: last, rows: rows)
+
+    ~H"""
+    <div class="max-w-full shrink-0 overflow-x-auto max-sm:pb-2" aria-hidden="true">
+      <div
+        class="grid w-max items-center gap-y-1"
+        style={"grid-template-columns: 2.25rem repeat(#{Enum.count(@days)}, 1.75rem)"}
+      >
+        <div
+          :for={{day, column} <- Enum.with_index(@days, 2)}
+          style={"grid-column: #{column}; grid-row: 1 / span #{length(@rows) + 1}"}
+          class={[
+            "h-full pt-1 text-center text-[10px] leading-tight",
+            !WorkingDays.working_day?(day, @holidays) && "bg-base-200 text-base-content/65"
+          ]}
+        >
+          <span class="block">{weekday_letter(day)}</span>
+          <span class="block text-xs font-medium">{day.day}</span>
+        </div>
+        <div style="grid-column: 1; grid-row: 1" class="h-8"></div>
+        <%= for {absences, row} <- Enum.with_index(@rows, 2) do %>
+          <div style={"grid-column: 1; grid-row: #{row}"}>
+            <.avatar user={hd(absences).user} size={:sm} />
+          </div>
+          <div
+            :for={absence <- absences}
+            style={strip_position(absence, @first, @last, row)}
+            class="px-0.5"
+          >
+            <.absence_bar
+              absence={absence}
+              first={Enum.max([absence.start_date, @first], Date)}
+              last={Enum.min([absence.end_date, @last], Date)}
+              holidays={@holidays}
+              class="h-5"
+            />
+          </div>
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
+  # Column 1 is for the avatars, so the first day is in column 2.
+  defp strip_position(absence, first, last, row) do
+    from = absence.start_date |> Date.diff(first) |> max(0)
+    to = Enum.min([absence.end_date, last], Date) |> Date.diff(first)
+
+    "grid-column: #{from + 2} / span #{to - from + 1}; grid-row: #{row}"
+  end
+
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: TimeOff.subscribe_team(socket.assigns.current_scope)
@@ -179,6 +272,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     {:ok,
      socket
      |> assign(:page_title, "Aprobaciones")
+     |> assign(:holidays, WorkingDays.holidays())
      |> assign(:drafts, %{})
      |> load()}
   end
@@ -186,6 +280,16 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
   @impl true
   def handle_event("draft", params, socket) do
     {:noreply, save_draft(socket, params)}
+  end
+
+  def handle_event("comment", %{"id" => id}, socket) do
+    {:noreply, socket |> open_comment(id) |> load()}
+  end
+
+  # Rejecting needs a reason: the first click opens the field to write it.
+  def handle_event("review", %{"request_id" => id, "decision" => "rejected"} = params, socket)
+      when not is_map_key(params, "manager_comment") do
+    {:noreply, socket |> open_comment(id) |> load()}
   end
 
   def handle_event("review", %{"request_id" => id, "decision" => decision} = params, socket)
@@ -218,8 +322,13 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     {:noreply, load(socket)}
   end
 
-  # Comments being written, by request id. `load/1` draws every card again when
-  # anything changes in the team, and without this it would empty them.
+  # Comments being written, by request id: a card shows its comment field when it
+  # has an entry here. `load/1` draws every card again when anything changes in
+  # the team, and without this it would empty them.
+  defp open_comment(socket, id) do
+    update(socket, :drafts, &Map.put_new(&1, id, ""))
+  end
+
   defp save_draft(socket, %{"request_id" => id, "manager_comment" => comment}) do
     update(socket, :drafts, &Map.put(&1, id, comment))
   end
@@ -238,6 +347,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
           id: request.id,
           request: request,
           form: to_form(%{"manager_comment" => drafts[to_string(request.id)]}),
+          commenting?: is_map_key(drafts, to_string(request.id)),
           overlaps: Map.fetch!(overlaps, request.id),
           balance: TimeOff.balance_for_review(scope, request)
         }

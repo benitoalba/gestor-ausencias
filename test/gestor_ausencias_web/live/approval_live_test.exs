@@ -14,6 +14,11 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
     %{conn: log_in_user(conn, manager), manager: manager, ana: ana, bea: bea}
   end
 
+  # The comment field only shows when it is asked for.
+  defp open_comment(view, request) do
+    view |> element("#pending-#{request.id}-add-comment") |> render_click()
+  end
+
   test "employees are sent back to their own page", %{ana: ana} do
     conn = log_in_user(build_conn(), ana)
 
@@ -47,12 +52,18 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
     assert has_element?(view, "#pending-#{request.id}", "Ana Ruiz")
     assert has_element?(view, "#pending-#{request.id}", "18 días")
     assert has_element?(view, "#pending-#{request.id}-overlaps", "Bea Torres")
+    # One bar for each of them in the small calendar.
+    assert view |> element("#pending-#{request.id}-overlaps") |> render() =~
+             "Ana Ruiz · Vacaciones"
+
     assert has_element?(view, "#pending-count", "2")
   end
 
   test "approves a request with a comment", ctx do
     request = request_fixture(ctx.ana)
     {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+    refute has_element?(view, "#pending-#{request.id}-comment")
+    open_comment(view, request)
 
     view
     |> form("#pending-#{request.id}-form", %{"manager_comment" => "¡Buen viaje!"})
@@ -66,6 +77,21 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
              TimeOff.list_own_requests(Scope.for_user(ctx.ana))
   end
 
+  test "the first click on Rechazar opens the field for the reason", ctx do
+    request = request_fixture(ctx.ana)
+    {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+
+    view
+    |> form("#pending-#{request.id}-form")
+    |> put_submitter("#pending-#{request.id}-reject")
+    |> render_submit()
+
+    assert has_element?(view, "#pending-#{request.id}-comment")
+    refute has_element?(view, "#pending-#{request.id}-add-comment")
+    refute has_element?(view, "#flash-error")
+    assert [%{status: :pending}] = TimeOff.list_own_requests(Scope.for_user(ctx.ana))
+  end
+
   # put_submitter/2 sends the name and value of the button itself, as a browser does.
   test "the Rechazar button rejects, also after approving another request", ctx do
     approved = request_fixture(ctx.bea)
@@ -76,6 +102,8 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
     |> form("#pending-#{approved.id}-form")
     |> put_submitter("#pending-#{approved.id}-approve")
     |> render_submit()
+
+    open_comment(view, rejected)
 
     view
     |> form("#pending-#{rejected.id}-form", %{"manager_comment" => "Coincide con la entrega"})
@@ -101,6 +129,8 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
     |> put_submitter("#pending-#{first.id}-approve")
     |> render_submit()
 
+    open_comment(view, second)
+
     # "Solicitud de Bea Torres aprobada" must not stay next to this error.
     reject = fn comment ->
       view
@@ -121,6 +151,7 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
   test "a comment being written survives other changes in the team", ctx do
     request = request_fixture(ctx.ana)
     {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+    open_comment(view, request)
 
     view
     |> form("#pending-#{request.id}-form", %{"manager_comment" => "A medio escribir"})
@@ -129,12 +160,13 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
     other = request_fixture(ctx.bea)
     assert has_element?(view, "#pending-#{other.id}")
     assert has_element?(view, "#pending-#{request.id}-comment", "A medio escribir")
-    refute has_element?(view, "#pending-#{other.id}-comment", "A medio escribir")
+    refute has_element?(view, "#pending-#{other.id}-comment")
   end
 
   test "a comment that is too long is kept, to shorten it", ctx do
     request = request_fixture(ctx.ana)
     {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+    open_comment(view, request)
     comment = String.duplicate("a", 501)
 
     view
@@ -149,6 +181,7 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
   test "rejecting without a reason shows an error and keeps the request pending", ctx do
     request = request_fixture(ctx.ana)
     {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+    open_comment(view, request)
 
     view
     |> form("#pending-#{request.id}-form", %{"manager_comment" => ""})

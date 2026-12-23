@@ -4,7 +4,7 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
   import Phoenix.LiveViewTest
   import GestorAusencias.TimeOffFixtures
 
-  alias GestorAusencias.TimeOff
+  alias GestorAusencias.{LocalDate, TimeOff}
   alias GestorAusencias.TimeOff.WorkingDays
   alias GestorAusencias.Accounts.Scope
 
@@ -15,7 +15,21 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
   end
 
   # A working day a week from now: valid for the real "today" the LiveView uses.
-  defp next_week, do: WorkingDays.next_working_day(Date.add(GestorAusencias.LocalDate.today(), 7))
+  defp next_week, do: WorkingDays.next_working_day(Date.add(LocalDate.today(), 7))
+
+  # Two working days in a row, from a week on. Balances are per year, so both are
+  # in the same one, also when these tests run at the end of December.
+  defp two_days(first \\ next_week()) do
+    second = WorkingDays.next_working_day(Date.add(first, 1))
+    if first.year == second.year, do: {first, second}, else: two_days(second)
+  end
+
+  # Unlike request_fixture/2, checked against the real "today".
+  defp request_day(user, day) do
+    attrs = %{type: :vacaciones, start_date: day, end_date: day}
+    {:ok, request} = TimeOff.create_request(Scope.for_user(user), attrs)
+    request
+  end
 
   test "requires login" do
     assert {:error, {:redirect, %{to: "/users/log-in"}}} = live(build_conn(), ~p"/ausencias")
@@ -46,6 +60,27 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
     assert has_element?(view, "#balance-asuntos_propios", "2")
     assert has_element?(view, "#approver", "Laura Gómez")
     assert has_element?(view, "#requests-empty")
+  end
+
+  test "shows the next absence that isn't over, cancelled or rejected", ctx do
+    {:ok, view, _html} = live(ctx.conn, ~p"/ausencias")
+    assert has_element?(view, "#next-absence", "No tienes ninguna ausencia a la vista")
+
+    later = request_fixture(ctx.employee, start_date: ~D[2027-12-20], end_date: ~D[2027-12-22])
+    assert has_element?(view, "#next-absence", "20–22 dic 2027")
+
+    day = next_week()
+    sooner = request_day(ctx.employee, day)
+    days = Date.diff(day, LocalDate.today())
+    assert has_element?(view, "#next-absence", "Faltan #{days} días")
+    assert has_element?(view, "#next-absence", "Pendiente")
+
+    view |> element("#requests-#{sooner.id}-cancel") |> render_click()
+    assert has_element?(view, "#next-absence", "20–22 dic 2027")
+
+    scope = Scope.for_user(ctx.manager)
+    {:ok, _} = TimeOff.review_request(scope, later.id, :approved)
+    assert has_element?(view, "#next-absence", "Aprobada")
   end
 
   test "previews the working days while the form is filled in", %{conn: conn} do
@@ -102,7 +137,7 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
   end
 
   test "cancelling a request clears the overlap error it caused", ctx do
-    request = request_fixture(ctx.employee)
+    request = request_day(ctx.employee, next_week())
     {:ok, view, _html} = live(ctx.conn, ~p"/ausencias")
 
     dates = %{type: "vacaciones", start_date: request.start_date, end_date: request.end_date}
@@ -112,22 +147,23 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
     view |> element("#requests-#{request.id}-cancel") |> render_click()
 
     refute has_element?(view, "#request-form", "se solapa con tu solicitud")
-    assert has_element?(view, "#request-preview", "Te quedarán 18 días")
+    assert has_element?(view, "#request-preview", "Te quedarán 22 días")
   end
 
   test "the preview counts the days a rejection gives back", ctx do
-    request = request_fixture(ctx.employee)
+    {requested_day, form_day} = two_days()
+    request = request_day(ctx.employee, requested_day)
     {:ok, view, _html} = live(ctx.conn, ~p"/ausencias")
 
-    dates = %{type: "vacaciones", start_date: ~D[2027-03-01], end_date: ~D[2027-03-05]}
+    dates = %{type: "vacaciones", start_date: form_day, end_date: form_day}
     view |> form("#request-form", request: dates) |> render_change()
-    assert has_element?(view, "#request-preview", "Te quedarán 13 días")
+    assert has_element?(view, "#request-preview", "Te quedarán 21 días")
 
     scope = Scope.for_user(ctx.manager)
     {:ok, _} = TimeOff.review_request(scope, request.id, :rejected, %{manager_comment: "No"})
 
-    assert has_element?(view, "#request-preview", "Te quedarán 18 días")
-    assert has_element?(view, "#request_start_date[value='2027-03-01']")
+    assert has_element?(view, "#request-preview", "Te quedarán 22 días")
+    assert has_element?(view, "#request_start_date[value='#{form_day}']")
   end
 
   test "an error that still applies stays after a change elsewhere", ctx do
@@ -171,7 +207,7 @@ defmodule GestorAusenciasWeb.TimeOffLiveTest do
 
   test "ignores an invalid year in the URL", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/ausencias?#{[anio: ["2027"]]}")
-    assert has_element?(view, "#year-#{GestorAusencias.LocalDate.today().year}[aria-current]")
+    assert has_element?(view, "#year-#{LocalDate.today().year}[aria-current]")
   end
 
   test "a rejection replaces the earlier approval message", ctx do

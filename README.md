@@ -16,9 +16,10 @@ rato, la primera carga tarda unos segundos mientras arranca el servidor.
 
 ## Qué hace
 
-- **Mis ausencias.** Cada persona ve su saldo del año (23 días de vacaciones y 2 de
-  asuntos propios), pide una ausencia y ve cuántos días laborables ocupa antes de
-  enviarla. Puede cancelar las que siguen pendientes.
+- **Mis ausencias.** Cada persona ve los días que le quedan en el año (de 23 de
+  vacaciones y 2 de asuntos propios) y cuánto falta para su próxima ausencia. Al pedir
+  una, ve cuántos días laborables ocupa antes de enviarla. Puede cancelar las que
+  siguen pendientes.
 - **Días laborables.** No cuentan los fines de semana ni los festivos nacionales de
   España. Los festivos y los tipos de ausencia se configuran en `config/config.exs`.
 - **Validaciones.** La fecha de fin no puede ser anterior a la de inicio, no se piden
@@ -27,11 +28,12 @@ rato, la primera carga tarda unos segundos mientras arranca el servidor.
   (15 para vacaciones). Los mensajes de error están en español.
 - **Aprobaciones.** La persona responsable del equipo aprueba o rechaza cada solicitud.
   Para rechazar tiene que escribir el motivo. Ve el saldo que le quedaría al empleado
-  y un aviso si otras personas del equipo ya faltan esos días.
+  y, si otras personas del equipo faltan esos días, un aviso con un calendario pequeño
+  de esas semanas.
 - **Cuadrante del equipo.** Calendario mensual con las ausencias de todo el equipo,
   filtrable por persona y por tipo. Se actualiza en directo (Phoenix PubSub): cuando
   alguien pide o se aprueba una ausencia, cambia en todas las pantallas abiertas sin
-  recargar.
+  recargar. Debajo, quién está fuera hoy y en las próximas dos semanas.
 - **Exportar a CSV.** El botón *Exportar* del cuadrante descarga las ausencias del
   mes, con los filtros aplicados, en un CSV que Excel en español abre bien
   (separador `;`, UTF-8 con BOM y fechas dd/mm/aaaa). Incluye los días laborables de
@@ -128,7 +130,7 @@ existe o no tienes acceso. Sin token válido, la respuesta es 401.
 ## Tests
 
 ```bash
-mix test         # 254 tests: 1 doctest y 253 tests
+mix test         # 260 tests: 1 doctest y 259 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -230,8 +232,8 @@ takes a few seconds while the server starts.
 
 ## Features
 
-- **My absences** (*Mis ausencias*): yearly balance (23 vacation days and 2 personal
-  days), a request form that shows how many working days the request uses before
+- **My absences** (*Mis ausencias*): the days left this year (of 23 vacation days and
+  2 personal days), how long until your next absence, a request form that shows how many working days the request uses before
   you send it, and a list of your requests. Pending requests can be cancelled.
 - **Working days** skip weekends and Spanish national holidays. Holidays and absence
   types are set in `config/config.exs`.
@@ -239,11 +241,11 @@ takes a few seconds while the server starts.
   another pending or approved request, enough balance left, and a maximum number of
   consecutive days per type. Error messages are in Spanish.
 - **Approvals** (*Aprobaciones*): the team manager approves or rejects each request.
-  A rejection needs a reason. The manager sees the balance left after the request
-  and a warning when teammates are already away on those days.
+  A rejection needs a reason. The manager sees the balance left after the request and,
+  when teammates are away on those days, a warning with a small calendar of those weeks.
 - **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
   person and type. It updates live over Phoenix PubSub when someone requests or
-  gets an approval.
+  gets an approval. Below it, who is away today and in the next two weeks.
 - **CSV export**: the *Exportar* button on the calendar downloads the month's
   absences, with the current filters, as a CSV that Excel in Spanish opens correctly
   (`;` separator, UTF-8 with a BOM, dd/mm/yyyy dates). It lists each absence's
@@ -278,7 +280,7 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 254 tests (1 doctest and 253 tests): working days and balances,
+`mix test` runs 260 tests (1 doctest and 259 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
 updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
 compiler warnings and formatting. GitHub Actions runs the same checks on every push

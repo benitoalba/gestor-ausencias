@@ -3,9 +3,9 @@ defmodule GestorAusencias.DemoTest do
 
   import GestorAusencias.AccountsFixtures
 
-  alias GestorAusencias.{Accounts, Demo}
+  alias GestorAusencias.{Accounts, Demo, TimeOff}
   alias GestorAusencias.Accounts.User
-  alias GestorAusencias.TimeOff.Request
+  alias GestorAusencias.TimeOff.{Request, WorkingDays}
 
   defp count(queryable), do: Repo.aggregate(queryable, :count)
   defp manager, do: Repo.get_by!(User, email: Demo.manager().email)
@@ -20,10 +20,30 @@ defmodule GestorAusencias.DemoTest do
 
       assert count(User) == 6
       assert from(u in User, where: u.manager_id == ^manager().id) |> count() == 5
-      assert statuses() == %{approved: 4, pending: 2, rejected: 1}
+      assert statuses() == %{approved: 5, pending: 2, rejected: 1}
 
       assert Demo.seed() == :exists
       assert count(User) == 6
+    end
+
+    test "someone is away today and two pending requests overlap, also around New Year" do
+      for today <- Date.range(~D[2026-12-14], ~D[2027-01-15]) do
+        Demo.reset!(today)
+        scope = Accounts.Scope.for_user(manager())
+
+        assert statuses() == %{approved: 5, pending: 2, rejected: 1}, "on #{today}"
+
+        assert [carlos, javier] = TimeOff.list_pending_reviews(scope)
+        assert Request.overlaps?(carlos, javier), "on #{today}"
+
+        # 31 December is the exception: four days don't fit before the year ends.
+        if WorkingDays.working_day?(today) and today != ~D[2026-12-31] do
+          assert scope
+                 |> TimeOff.list_team_absences(today, today)
+                 |> Enum.any?(&(&1.status == :approved)),
+                 "on #{today}"
+        end
+      end
     end
 
     test "every account logs in with the demo password" do
@@ -65,7 +85,7 @@ defmodule GestorAusencias.DemoTest do
       refute manager().id == old_manager_id
       refute Repo.get(User, visitor.id)
       assert count(User) == 6
-      assert statuses() == %{approved: 4, pending: 2, rejected: 1}
+      assert statuses() == %{approved: 5, pending: 2, rejected: 1}
     end
 
     test "disconnects the pages of the accounts it deletes" do

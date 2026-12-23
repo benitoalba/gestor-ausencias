@@ -20,6 +20,11 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
     view |> element("#pending-#{request.id}-add-comment") |> render_click()
   end
 
+  # The text a person reads, without tags or line breaks.
+  defp squish(html) do
+    html |> String.replace(~r/<[^>]*>/, " ") |> String.split() |> Enum.join(" ")
+  end
+
   test "employees are sent back to their own page", %{ana: ana} do
     conn = log_in_user(build_conn(), ana)
 
@@ -58,6 +63,25 @@ defmodule GestorAusenciasWeb.ApprovalLiveTest do
              "Ana Ruiz · Vacaciones"
 
     assert has_element?(view, "#pending-count", "2")
+  end
+
+  test "says how many days the person would have left", ctx do
+    vacation = request_fixture(ctx.ana)
+
+    personal =
+      request_fixture(ctx.bea,
+        type: :asuntos_propios,
+        start_date: ~D[2027-02-01],
+        end_date: ~D[2027-02-01]
+      )
+
+    {:ok, view, _html} = live(ctx.conn, ~p"/aprobaciones")
+
+    assert view |> element("#pending-#{vacation.id}-balance") |> render() |> squish() =~
+             "Le quedarían 18 días de vacaciones en 2027"
+
+    assert view |> element("#pending-#{personal.id}-balance") |> render() |> squish() =~
+             "Le quedaría 1 día de asuntos propios en 2027"
   end
 
   test "approves a request with a comment", ctx do

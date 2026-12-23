@@ -118,8 +118,8 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                 />
               </div>
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-sm text-base-content/70">
-                  Le quedarían
+                <p id={"#{dom_id}-balance"} class="text-sm text-base-content/70">
+                  {if item.balance.available == 1, do: "Le quedaría", else: "Le quedarían"}
                   <span class="font-medium text-base-content">{days_label(item.balance.available)}</span>
                   de {String.downcase(type_label(item.request.type))} en {item.balance.year}
                 </p>

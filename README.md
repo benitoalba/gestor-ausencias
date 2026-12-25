@@ -1,11 +1,148 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
-  <img src="docs/logo.png" alt="Logotipo: un calendario, una persona y un fénix" width="120">
+  <img src="docs/logo.png" alt="Logo: a calendar, a person and a phoenix" width="120">
 </picture>
 
-# Gestor de ausencias
+# Time-off manager
 
 [![CI](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml/badge.svg)](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml)
+
+A web app for a small team to request and approve vacation and other absences.
+Built with Elixir, Phoenix LiveView and PostgreSQL. The interface is in Spanish.
+
+**Live demo: <https://gestor-ausencias-demo.onrender.com>.** Sign in with one click as any
+of the demo accounts. Every visitor shares those accounts, and the data goes back
+to its starting state every day. If nobody has used it for a while, the first page
+can take up to a minute while the server starts.
+
+*[Versión en español más abajo](#espanol)*
+
+![Team calendar](docs/screenshots/cuadrante.png)
+
+## Features
+
+- **My absences** (*Mis ausencias*): the days left this year (of 23 vacation days and
+  2 personal days), how long until your next absence, a request form that shows how many working days the request uses before
+  you send it, and a list of your requests. Pending requests can be cancelled.
+- **Working days** skip weekends and Spanish national holidays. Holidays and absence
+  types are set in `config/config.exs`.
+- **Validation**: end date not before start date, no past dates, no overlap with
+  another pending or approved request, enough balance left, and a maximum number of
+  consecutive days per type. Error messages are in Spanish.
+- **Approvals** (*Aprobaciones*): the team manager approves or rejects each request.
+  A rejection needs a reason. The manager sees the balance left after the request and,
+  when teammates are away on those days, a warning with a small calendar of those weeks.
+  A decision can be undone until the absence starts: the request is pending again.
+- **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
+  person and type. It updates live over Phoenix PubSub when someone requests or
+  gets an approval. Below it, who is away today and in the next two weeks.
+- **CSV export**: the *Exportar* button on the calendar downloads the month's
+  absences, with the current filters, as a CSV that Excel in Spanish opens correctly
+  (`;` separator, UTF-8 with a BOM, dd/mm/yyyy dates). It lists each absence's
+  working days and how many of them fall in that month.
+- **JSON API**: `GET /api/time_off_requests` with a bearer token each user creates
+  in Settings. Employees see their own requests; managers see their team's.
+- **Sign-in** with a password or an emailed magic link (`phx.gen.auth`). There is no
+  public sign-up: HR creates the accounts.
+- **Light and dark themes**: follows the system setting; the header button switches
+  and remembers it. Text and controls meet WCAG AA contrast in both themes.
+- **On phones** the navigation moves to a bottom tab bar, and the calendar opens on
+  today.
+
+| My absences | Approvals |
+| --- | --- |
+| ![My absences](docs/screenshots/mis-ausencias.png) | ![Approvals](docs/screenshots/aprobaciones.png) |
+| **Dark theme** | **Sign-in** |
+| ![Team calendar in the dark theme](docs/screenshots/cuadrante-oscuro.png) | ![Sign-in page with the demo accounts](docs/screenshots/login.png) |
+
+## Running it
+
+You need Elixir 1.17 or later (tested with Elixir 1.20 and Erlang/OTP 29) and
+PostgreSQL 14 or later.
+
+```bash
+git clone https://github.com/benitoalba/gestor-ausencias.git
+cd gestor-ausencias
+mix setup        # deps, database, migrations and demo data
+mix phx.server
+```
+
+Open <http://localhost:4000>. The database password comes from the `PGPASSWORD`
+environment variable (default `postgres`). Demo accounts all use the password
+`vacaciones2027`: `laura@example.com` is the manager; `ana@`, `carlos@`, `lucia@`,
+`javier@` and `marta@example.com` are employees. In development and in the live
+demo the login page lists them with a one-click sign-in button. Demo dates are
+relative to today; `mix ecto.reset` starts over.
+
+## Tests
+
+`mix test` runs 279 tests (1 doctest and 278 tests): working days and balances,
+every validation rule, permissions, the three LiveView screens including live
+updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
+compiler warnings and formatting. GitHub Actions runs the same checks on every push
+and pull request.
+
+## Deployment
+
+The demo runs on [Render](https://render.com), on one small server in Frankfurt that
+stops when nobody is using it, with the database on [Neon](https://neon.com). Both
+are on their free plans. The settings are in [`render.yaml`](render.yaml), and the
+[`Dockerfile`](Dockerfile) comes from `mix phx.gen.release --docker`.
+
+Every push to `main` is deployed once the tests pass on GitHub Actions. The free plan
+can't run a command before each deploy, so migrations run when the app starts
+(`MIGRATE_ON_START=true`). If one fails, the app doesn't start and the previous
+version keeps running.
+
+With `DEMO_MODE=true` the app runs as a public demo: the login page lists the
+accounts with one-click sign-in, no email is sent (so there is no magic link), the
+accounts' email and password cannot be changed, and the data is reset once a day
+(`GestorAusencias.Demo.DailyReset`). A browser tab left in the background for
+5 minutes disconnects so the server and the database can stop.
+
+To deploy your own copy:
+
+1. Create a PostgreSQL database, for example on Neon.
+2. Fork the repository and change `name` in `render.yaml`.
+3. In Render, choose *New > Blueprint* and connect your repository.
+4. Enter the two secrets it asks for: `DATABASE_URL`
+   (`postgresql://...?sslmode=require`) and `SECRET_KEY_BASE` (create it with
+   `mix phx.gen.secret`).
+
+When the database URL has `sslmode=require`, the connection uses SSL. The Docker image
+works on other hosts too: set `PHX_HOST` to your domain.
+
+## Design notes
+
+- **Two guards against overlaps**: the changeset gives a clear message, and a
+  PostgreSQL exclusion constraint on a `daterange` rejects overlapping rows even
+  when two requests arrive at the same time.
+- **One decision per request**: approving, rejecting and cancelling lock the request
+  (`SELECT ... FOR UPDATE`) while they change it, so of two at the same moment only
+  the first counts. Creating a request locks the user, so two sent at once can't
+  exceed the balance. Both are tested on real database connections.
+- **Undoing is more than changing the status**: a rejected request gave its days back,
+  and the employee may have asked for others since. So undoing a rejection locks the
+  employee and checks overlaps and balance again.
+- **Working days are stored** with each request, so changing the holiday list
+  later does not rewrite history.
+- **Authorization lives in the context**: every `TimeOff` function takes the
+  user's `Scope` and filters by it. The API answers 404 rather than 403 so it does
+  not reveal which requests exist.
+- **Injectable time**: validations take a `today:` option, so tests use a fixed
+  date.
+- **Pure modules**: `WorkingDays` and `Balance` have no database access and are
+  easy to test.
+
+Limits: national holidays only, configured for 2026 and 2027 (absences can't be
+requested for a year until its holidays are added); no HR admin screen; no half days,
+carry-over or seniority days.
+
+---
+
+<a id="espanol"></a>
+
+# Gestor de ausencias (Español)
 
 Aplicación web para pedir y aprobar vacaciones y ausencias en un equipo pequeño.
 Hecha con Elixir, Phoenix LiveView y PostgreSQL.
@@ -14,8 +151,6 @@ Hecha con Elixir, Phoenix LiveView y PostgreSQL.
 cualquiera de las cuentas de demostración. Todos los visitantes comparten esas
 cuentas y los datos vuelven al estado inicial cada día. Si nadie la ha usado en un
 rato, la primera carga puede tardar hasta un minuto mientras arranca el servidor.
-
-*[English version below](#english)*
 
 ![Cuadrante del equipo](docs/screenshots/cuadrante.png)
 
@@ -229,130 +364,3 @@ lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
 - No hay medios días, ni días que pasen al año siguiente, ni días extra por
   antigüedad.
 - Ideas: avisos por correo al aprobar o rechazar.
-
----
-
-<a id="english"></a>
-
-# Time-off manager (English)
-
-A web app for a small team to request and approve vacation and other absences.
-Built with Elixir, Phoenix LiveView and PostgreSQL. The interface is in Spanish.
-
-**Live demo: <https://gestor-ausencias-demo.onrender.com>.** Sign in with one click as any
-of the demo accounts. Every visitor shares those accounts, and the data goes back
-to its starting state every day. If nobody has used it for a while, the first page
-can take up to a minute while the server starts.
-
-## Features
-
-- **My absences** (*Mis ausencias*): the days left this year (of 23 vacation days and
-  2 personal days), how long until your next absence, a request form that shows how many working days the request uses before
-  you send it, and a list of your requests. Pending requests can be cancelled.
-- **Working days** skip weekends and Spanish national holidays. Holidays and absence
-  types are set in `config/config.exs`.
-- **Validation**: end date not before start date, no past dates, no overlap with
-  another pending or approved request, enough balance left, and a maximum number of
-  consecutive days per type. Error messages are in Spanish.
-- **Approvals** (*Aprobaciones*): the team manager approves or rejects each request.
-  A rejection needs a reason. The manager sees the balance left after the request and,
-  when teammates are away on those days, a warning with a small calendar of those weeks.
-  A decision can be undone until the absence starts: the request is pending again.
-- **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
-  person and type. It updates live over Phoenix PubSub when someone requests or
-  gets an approval. Below it, who is away today and in the next two weeks.
-- **CSV export**: the *Exportar* button on the calendar downloads the month's
-  absences, with the current filters, as a CSV that Excel in Spanish opens correctly
-  (`;` separator, UTF-8 with a BOM, dd/mm/yyyy dates). It lists each absence's
-  working days and how many of them fall in that month.
-- **JSON API**: `GET /api/time_off_requests` with a bearer token each user creates
-  in Settings. Employees see their own requests; managers see their team's.
-- **Sign-in** with a password or an emailed magic link (`phx.gen.auth`). There is no
-  public sign-up: HR creates the accounts.
-- **Light and dark themes**: follows the system setting; the header button switches
-  and remembers it. Text and controls meet WCAG AA contrast in both themes.
-- **On phones** the navigation moves to a bottom tab bar, and the calendar opens on
-  today.
-
-## Running it
-
-You need Elixir 1.17 or later (tested with Elixir 1.20 and Erlang/OTP 29) and
-PostgreSQL 14 or later.
-
-```bash
-git clone https://github.com/benitoalba/gestor-ausencias.git
-cd gestor-ausencias
-mix setup        # deps, database, migrations and demo data
-mix phx.server
-```
-
-Open <http://localhost:4000>. The database password comes from the `PGPASSWORD`
-environment variable (default `postgres`). Demo accounts all use the password
-`vacaciones2027`: `laura@example.com` is the manager; `ana@`, `carlos@`, `lucia@`,
-`javier@` and `marta@example.com` are employees. In development and in the live
-demo the login page lists them with a one-click sign-in button. Demo dates are
-relative to today; `mix ecto.reset` starts over.
-
-## Tests
-
-`mix test` runs 279 tests (1 doctest and 278 tests): working days and balances,
-every validation rule, permissions, the three LiveView screens including live
-updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
-compiler warnings and formatting. GitHub Actions runs the same checks on every push
-and pull request.
-
-## Deployment
-
-The demo runs on [Render](https://render.com), on one small server in Frankfurt that
-stops when nobody is using it, with the database on [Neon](https://neon.com). Both
-are on their free plans. The settings are in [`render.yaml`](render.yaml), and the
-[`Dockerfile`](Dockerfile) comes from `mix phx.gen.release --docker`.
-
-Every push to `main` is deployed once the tests pass on GitHub Actions. The free plan
-can't run a command before each deploy, so migrations run when the app starts
-(`MIGRATE_ON_START=true`). If one fails, the app doesn't start and the previous
-version keeps running.
-
-With `DEMO_MODE=true` the app runs as a public demo: the login page lists the
-accounts with one-click sign-in, no email is sent (so there is no magic link), the
-accounts' email and password cannot be changed, and the data is reset once a day
-(`GestorAusencias.Demo.DailyReset`). A browser tab left in the background for
-5 minutes disconnects so the server and the database can stop.
-
-To deploy your own copy:
-
-1. Create a PostgreSQL database, for example on Neon.
-2. Fork the repository and change `name` in `render.yaml`.
-3. In Render, choose *New > Blueprint* and connect your repository.
-4. Enter the two secrets it asks for: `DATABASE_URL`
-   (`postgresql://...?sslmode=require`) and `SECRET_KEY_BASE` (create it with
-   `mix phx.gen.secret`).
-
-When the database URL has `sslmode=require`, the connection uses SSL. The Docker image
-works on other hosts too: set `PHX_HOST` to your domain.
-
-## Design notes
-
-- **Two guards against overlaps**: the changeset gives a clear message, and a
-  PostgreSQL exclusion constraint on a `daterange` rejects overlapping rows even
-  when two requests arrive at the same time.
-- **One decision per request**: approving, rejecting and cancelling lock the request
-  (`SELECT ... FOR UPDATE`) while they change it, so of two at the same moment only
-  the first counts. Creating a request locks the user, so two sent at once can't
-  exceed the balance. Both are tested on real database connections.
-- **Undoing is more than changing the status**: a rejected request gave its days back,
-  and the employee may have asked for others since. So undoing a rejection locks the
-  employee and checks overlaps and balance again.
-- **Working days are stored** with each request, so changing the holiday list
-  later does not rewrite history.
-- **Authorization lives in the context**: every `TimeOff` function takes the
-  user's `Scope` and filters by it. The API answers 404 rather than 403 so it does
-  not reveal which requests exist.
-- **Injectable time**: validations take a `today:` option, so tests use a fixed
-  date.
-- **Pure modules**: `WorkingDays` and `Balance` have no database access and are
-  easy to test.
-
-Limits: national holidays only, configured for 2026 and 2027 (absences can't be
-requested for a year until its holidays are added); no HR admin screen; no half days,
-carry-over or seniority days.

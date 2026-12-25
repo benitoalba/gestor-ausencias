@@ -5,11 +5,11 @@ defmodule GestorAusenciasWeb.UserSessionController do
   alias GestorAusenciasWeb.UserAuth
 
   def create(conn, %{"_action" => "confirmed"} = params) do
-    create(conn, params, "Cuenta confirmada.")
+    create(conn, params, gettext("Account confirmed."))
   end
 
   def create(conn, params) do
-    create(conn, params, "¡Hola de nuevo!")
+    create(conn, params, gettext("Welcome back!"))
   end
 
   # magic link login
@@ -24,7 +24,7 @@ defmodule GestorAusenciasWeb.UserSessionController do
 
       _ ->
         conn
-        |> put_flash(:error, "El enlace no es válido o ha caducado.")
+        |> put_flash(:error, gettext("The link is invalid or has expired."))
         |> redirect(to: ~p"/users/log-in")
     end
   end
@@ -40,7 +40,7 @@ defmodule GestorAusenciasWeb.UserSessionController do
     else
       # In order to prevent user enumeration attacks, don't disclose whether the email is registered.
       conn
-      |> put_flash(:error, "Correo o contraseña incorrectos")
+      |> put_flash(:error, gettext("Incorrect email or password"))
       |> put_flash(:email, String.slice(email, 0, 160))
       |> redirect(to: ~p"/users/log-in")
     end
@@ -49,7 +49,7 @@ defmodule GestorAusenciasWeb.UserSessionController do
   def update_password(conn, %{"user" => user_params} = params) do
     if GestorAusencias.Demo.public?() do
       conn
-      |> put_flash(:error, "En la demo no se pueden cambiar el correo ni la contraseña.")
+      |> put_flash(:error, gettext("The demo doesn't let you change the email or the password."))
       |> redirect(to: ~p"/users/settings")
     else
       do_update_password(conn, user_params, params)
@@ -66,12 +66,12 @@ defmodule GestorAusenciasWeb.UserSessionController do
 
     conn
     |> put_session(:user_return_to, ~p"/users/settings")
-    |> create(params, "Contraseña actualizada.")
+    |> create(params, gettext("Password updated."))
   end
 
   def delete(conn, _params) do
     conn
-    |> put_flash(:info, "Has cerrado la sesión.")
+    |> put_flash(:info, gettext("You have logged out."))
     |> UserAuth.log_out_user()
   end
 end

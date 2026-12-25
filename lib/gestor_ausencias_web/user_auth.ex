@@ -1,5 +1,6 @@
 defmodule GestorAusenciasWeb.UserAuth do
   use GestorAusenciasWeb, :verified_routes
+  use Gettext, backend: GestorAusencias.Gettext
 
   import Plug.Conn
   import Phoenix.Controller
@@ -224,7 +225,7 @@ defmodule GestorAusenciasWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "Inicia sesión para acceder a esta página.")
+        |> Phoenix.LiveView.put_flash(:error, gettext("Log in to access this page."))
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -241,7 +242,7 @@ defmodule GestorAusenciasWeb.UserAuth do
         socket
         |> Phoenix.LiveView.put_flash(
           :error,
-          "Vuelve a iniciar sesión para acceder a esta página."
+          gettext("Log in again to access this page.")
         )
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
@@ -259,7 +260,7 @@ defmodule GestorAusenciasWeb.UserAuth do
         socket
         |> Phoenix.LiveView.put_flash(
           :error,
-          "Solo los responsables de equipo pueden ver esta página."
+          gettext("Only team managers can see this page.")
         )
         |> Phoenix.LiveView.redirect(to: ~p"/ausencias")
 
@@ -294,7 +295,7 @@ defmodule GestorAusenciasWeb.UserAuth do
       conn
     else
       conn
-      |> put_flash(:error, "Inicia sesión para acceder a esta página.")
+      |> put_flash(:error, gettext("Log in to access this page."))
       |> maybe_store_return_to()
       |> redirect(to: ~p"/users/log-in")
       |> halt()
@@ -328,7 +329,7 @@ defmodule GestorAusenciasWeb.UserAuth do
         conn
         |> put_resp_header("www-authenticate", ~s(Bearer realm="api"))
         |> put_status(:unauthorized)
-        |> Phoenix.Controller.json(%{error: "Falta un token de API válido"})
+        |> Phoenix.Controller.json(%{error: gettext("A valid API token is required")})
         |> halt()
     end
   end

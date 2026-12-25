@@ -12,8 +12,8 @@ defmodule GestorAusencias.TimeOff.AbsenceType do
   @doc "All type keys, in the configured order (e.g. `[:vacaciones, :asuntos_propios]`)."
   def keys, do: Keyword.keys(@types)
 
-  @doc "Human label shown in the UI."
-  def label(type), do: fetch!(type, :label)
+  @doc "The type's name for people, in the current language."
+  def label(type), do: Gettext.dgettext(GestorAusencias.Gettext, "config", fetch!(type, :label))
 
   @doc "Working days per calendar year."
   def annual_allowance(type), do: fetch!(type, :annual_allowance)
@@ -22,7 +22,7 @@ defmodule GestorAusencias.TimeOff.AbsenceType do
   def max_consecutive_days(type), do: fetch!(type, :max_consecutive_days)
 
   @doc "`{label, key}` pairs for a `<select>`."
-  def options, do: Enum.map(@types, fn {key, opts} -> {opts[:label], key} end)
+  def options, do: Enum.map(keys(), &{label(&1), &1})
 
   defp fetch!(type, key) do
     @types |> Keyword.fetch!(type) |> Keyword.fetch!(key)

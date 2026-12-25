@@ -27,17 +27,18 @@ defmodule GestorAusenciasWeb.UserLive.Login do
 
         <section class="mx-auto w-full max-w-md rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:max-w-none lg:p-8">
           <h1 class="text-2xl font-semibold tracking-tight">
-            {if @current_scope, do: "Confirma que eres tú", else: "Inicia sesión"}
+            {if @current_scope, do: gettext("Confirm it's you"), else: gettext("Log in to Leavebird")}
           </h1>
           <p class="mt-1 text-sm text-base-content/65">
             <%= cond do %>
               <% @current_scope -> %>
-                Para cambiar datos sensibles de tu cuenta, vuelve a identificarte.
+                {gettext("To change sensitive account details, log in again.")}
               <% @demo_accounts != [] -> %>
-                Es una demo: elige una cuenta y entra con un clic. Laura aprueba las
-                solicitudes; el resto del equipo las pide.
+                {gettext(
+                  "This is a demo: choose an account and log in with one click. Laura approves the requests the others send."
+                )}
               <% true -> %>
-                Las cuentas las crea el equipo de Recursos Humanos.
+                {gettext("Accounts are created by the Human Resources team.")}
             <% end %>
           </p>
 
@@ -57,20 +58,29 @@ defmodule GestorAusenciasWeb.UserLive.Login do
               phx-mounted={JS.ignore_attributes("open")}
             >
               <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg text-sm font-medium [&::-webkit-details-marker]:hidden">
-                Entrar con correo y contraseña
+                {gettext("Log in with email and password")}
                 <.icon
                   name="hero-chevron-down"
                   class="size-4 text-base-content/65 transition group-open:rotate-180"
                 />
               </summary>
               <p class="mt-3 text-sm text-base-content/65">
-                El correo es el nombre, como <span class="font-medium">laura@example.com</span>, y la contraseña de todas las cuentas es <code class="font-mono font-medium">{Demo.password()}</code>.
+                <.rich_text text={
+                  gettext(
+                    "The email is the first name, like *laura@example.com*, and the password for every account is `%{password}`.",
+                    password: Demo.password()
+                  )
+                } />
               </p>
               <.login_forms {forms_assigns(assigns)} />
             </details>
           <% else %>
             <p :if={@demo_accounts != []} class="mt-6 text-sm text-base-content/65">
-              También puedes escribir la contraseña de la demo, <code class="font-mono font-medium">{Demo.password()}</code>.
+              <.rich_text text={
+                gettext("You can also type the demo password, `%{password}`.",
+                  password: Demo.password()
+                )
+              } />
             </p>
             <.login_forms {forms_assigns(assigns)} />
           <% end %>
@@ -113,11 +123,12 @@ defmodule GestorAusenciasWeb.UserLive.Login do
     ~H"""
     <div id="intro" class="mx-auto w-full max-w-md text-center lg:max-w-none lg:text-left">
       <p class="text-3xl font-semibold tracking-tight text-balance lg:text-4xl lg:leading-tight">
-        Las ausencias de tu equipo, en un solo sitio
+        {gettext("Your team's time\u00A0off, all in one place")}
       </p>
       <p class="mt-3 text-pretty text-base-content/70 lg:text-lg">
-        Pide vacaciones, apruébalas y mira quién falta cada día en un cuadrante que se
-        actualiza en directo.
+        {gettext(
+          "Request vacation, approve it and see who is away each day on a calendar that updates live."
+        )}
       </p>
 
       <figure
@@ -125,8 +136,8 @@ defmodule GestorAusenciasWeb.UserLive.Login do
         aria-hidden="true"
       >
         <figcaption class="mb-3 flex items-baseline justify-between text-sm">
-          <span class="font-semibold">Cuadrante del equipo</span>
-          <span class="text-xs text-base-content/65">Ejemplo</span>
+          <span class="font-semibold">{gettext("Team calendar")}</span>
+          <span class="text-xs text-base-content/65">{gettext("Example")}</span>
         </figcaption>
         <.mini_calendar
           first={@first}
@@ -137,13 +148,19 @@ defmodule GestorAusenciasWeb.UserLive.Login do
         />
         <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-base-content/70">
           <span class="flex items-center gap-2">
-            <span class={["size-3 rounded-sm", type_color(:vacaciones)]}></span> Vacaciones
+            <span class={["size-3 rounded-sm", type_color(:vacaciones)]}></span> {type_label(
+              :vacaciones
+            )}
           </span>
           <span class="flex items-center gap-2">
-            <span class={["size-3 rounded-sm", type_color(:asuntos_propios)]}></span> Asuntos propios
+            <span class={["size-3 rounded-sm", type_color(:asuntos_propios)]}></span> {type_label(
+              :asuntos_propios
+            )}
           </span>
           <span class="flex items-center gap-2">
-            <span class="pending-stripes size-3 rounded-sm bg-slate-500"></span> Pendiente de aprobar
+            <span class="pending-stripes size-3 rounded-sm bg-slate-500"></span> {gettext(
+              "Awaiting approval"
+            )}
           </span>
         </div>
       </figure>
@@ -171,7 +188,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
           readonly={!!@current_scope}
           field={f[:email]}
           type="email"
-          label="Correo electrónico"
+          label={gettext("Email address")}
           autocomplete="username"
           spellcheck="false"
           required
@@ -180,20 +197,20 @@ defmodule GestorAusenciasWeb.UserLive.Login do
         <.input
           field={@form[:password]}
           type="password"
-          label="Contraseña"
+          label={gettext("Password")}
           autocomplete="current-password"
           spellcheck="false"
         />
         <.button class="btn btn-primary w-full" name={@form[:remember_me].name} value="true">
-          Entrar y recordarme
+          {gettext("Log in and remember me")}
         </.button>
         <.button class="btn btn-accent btn-soft mt-2 w-full">
-          Entrar solo esta vez
+          {gettext("Log in only this time")}
         </.button>
       </.form>
 
       <%= unless @public_demo? do %>
-        <div class="divider text-xs text-base-content/65">o sin contraseña</div>
+        <div class="divider text-xs text-base-content/65">{gettext("or without a password")}</div>
 
         <.form
           :let={f}
@@ -206,22 +223,22 @@ defmodule GestorAusenciasWeb.UserLive.Login do
             readonly={!!@current_scope}
             field={f[:email]}
             type="email"
-            label="Correo electrónico"
+            label={gettext("Email address")}
             autocomplete="username"
             spellcheck="false"
             required
           />
           <.button class="btn w-full">
-            <.icon name="hero-envelope" class="size-4" /> Enviarme un enlace de acceso
+            <.icon name="hero-envelope" class="size-4" /> {gettext("Email me a log-in link")}
           </.button>
         </.form>
       <% end %>
 
       <p :if={local_mail_adapter?()} class="text-xs text-base-content/65">
-        En desarrollo los correos no se envían: los verás en <.link
+        {gettext("In development emails aren't sent: you can read them in")} <.link
           href="/dev/mailbox"
           class="font-medium underline"
-        >el buzón local</.link>.
+        >{gettext("the local mailbox")}</.link>.
       </p>
     </div>
     """
@@ -242,7 +259,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
        demo_accounts: demo_accounts_for(socket.assigns.current_scope),
        public_demo?: Demo.public?(),
        today: LocalDate.today(),
-       page_title: "Iniciar sesión"
+       page_title: gettext("Log in")
      )}
   end
 
@@ -253,7 +270,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
 
   def handle_event("submit_magic", _params, socket) when socket.assigns.public_demo? do
     {:noreply,
-     put_toast(socket, :error, "En la demo no se envían correos: entra con contraseña.")}
+     put_toast(socket, :error, gettext("The demo doesn't send emails: log in with a password."))}
   end
 
   def handle_event("submit_magic", %{"user" => %{"email" => email}}, socket) do
@@ -264,7 +281,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
       )
     end
 
-    info = "Si tu correo está registrado, recibirás en breve un enlace para entrar."
+    info = gettext("If your email is registered, you will receive a log-in link shortly.")
 
     {:noreply,
      socket
@@ -312,7 +329,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium">
                   <span class={!@confirm && "sr-only"}>
-                    {if @confirm, do: "Continuar como", else: "Entrar como"}
+                    {if @confirm, do: gettext("Continue as"), else: gettext("Log in as")}
                   </span>
                   {account.name}
                 </span>
@@ -323,7 +340,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
                     else: "text-base-content/65"
                   )
                 ]}>
-                  {if account.role == :manager, do: "Responsable", else: "Empleado/a"}
+                  {role_label(account.role)}
                 </span>
               </span>
               <.icon
@@ -341,7 +358,7 @@ defmodule GestorAusenciasWeb.UserLive.Login do
         </li>
       </ul>
       <p :if={Demo.public?()} id="demo-reset-note" class="mt-3 text-xs text-base-content/65">
-        Es una demo pública: cada día los datos vuelven a su estado inicial.
+        {gettext("This is a public demo: every day the data goes back to its initial state.")}
       </p>
     </div>
     """

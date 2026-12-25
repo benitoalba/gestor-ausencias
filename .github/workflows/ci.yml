@@ -66,5 +66,8 @@ jobs:
       - name: Check formatting
         run: mix format --check-formatted
 
+      - name: Check that the texts to translate are up to date
+        run: mix gettext.extract --check-up-to-date
+
       - name: Run tests
         run: mix test

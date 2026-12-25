@@ -79,13 +79,14 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
-# The UI is in Spanish. Ecto's validation messages are translated in
-# priv/gettext/es/LC_MESSAGES/errors.po.
-config :gestor_ausencias, GestorAusenciasWeb.Gettext,
-  default_locale: "es",
-  locales: ~w(es en)
+# The app is in English and Spanish. See `GestorAusencias.Gettext` for the texts and
+# `GestorAusenciasWeb.Locale` for how each visitor gets their language.
+config :gestor_ausencias, GestorAusencias.Gettext,
+  default_locale: "en",
+  locales: ~w(en es)
 
-# Time-off rules. Edit them here; nothing else needs to change.
+# Time-off rules. Edit them here. The names are in English: add the Spanish ones to
+# priv/gettext/config.pot and priv/gettext/es/LC_MESSAGES/config.po.
 #
 # * `absence_types` - each type has a yearly allowance and a maximum number
 #   of consecutive working days per request. Adding a type here also adds
@@ -95,30 +96,30 @@ config :gestor_ausencias, GestorAusenciasWeb.Gettext,
 #   add yours to the list.
 config :gestor_ausencias, GestorAusencias.TimeOff,
   absence_types: [
-    vacaciones: [label: "Vacaciones", annual_allowance: 23, max_consecutive_days: 15],
-    asuntos_propios: [label: "Asuntos propios", annual_allowance: 2, max_consecutive_days: 2]
+    vacaciones: [label: "Vacation", annual_allowance: 23, max_consecutive_days: 15],
+    asuntos_propios: [label: "Personal leave", annual_allowance: 2, max_consecutive_days: 2]
   ],
   holidays: [
-    {~D[2026-01-01], "Año Nuevo"},
-    {~D[2026-01-06], "Epifanía del Señor"},
-    {~D[2026-04-03], "Viernes Santo"},
-    {~D[2026-05-01], "Fiesta del Trabajo"},
-    {~D[2026-08-15], "Asunción de la Virgen"},
-    {~D[2026-10-12], "Fiesta Nacional de España"},
-    {~D[2026-11-01], "Todos los Santos"},
-    {~D[2026-12-06], "Día de la Constitución"},
-    {~D[2026-12-08], "Inmaculada Concepción"},
-    {~D[2026-12-25], "Navidad"},
-    {~D[2027-01-01], "Año Nuevo"},
-    {~D[2027-01-06], "Epifanía del Señor"},
-    {~D[2027-03-26], "Viernes Santo"},
-    {~D[2027-05-01], "Fiesta del Trabajo"},
-    {~D[2027-08-15], "Asunción de la Virgen"},
-    {~D[2027-10-12], "Fiesta Nacional de España"},
-    {~D[2027-11-01], "Todos los Santos"},
-    {~D[2027-12-06], "Día de la Constitución"},
-    {~D[2027-12-08], "Inmaculada Concepción"},
-    {~D[2027-12-25], "Navidad"}
+    {~D[2026-01-01], "New Year's Day"},
+    {~D[2026-01-06], "Epiphany"},
+    {~D[2026-04-03], "Good Friday"},
+    {~D[2026-05-01], "Labour Day"},
+    {~D[2026-08-15], "Assumption of Mary"},
+    {~D[2026-10-12], "National Day of Spain"},
+    {~D[2026-11-01], "All Saints' Day"},
+    {~D[2026-12-06], "Constitution Day"},
+    {~D[2026-12-08], "Immaculate Conception"},
+    {~D[2026-12-25], "Christmas Day"},
+    {~D[2027-01-01], "New Year's Day"},
+    {~D[2027-01-06], "Epiphany"},
+    {~D[2027-03-26], "Good Friday"},
+    {~D[2027-05-01], "Labour Day"},
+    {~D[2027-08-15], "Assumption of Mary"},
+    {~D[2027-10-12], "National Day of Spain"},
+    {~D[2027-11-01], "All Saints' Day"},
+    {~D[2027-12-06], "Constitution Day"},
+    {~D[2027-12-08], "Immaculate Conception"},
+    {~D[2027-12-25], "Christmas Day"}
   ]
 
 # Import environment specific config. This must remain at the bottom

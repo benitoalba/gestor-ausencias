@@ -13,6 +13,9 @@ defmodule GestorAusenciasWeb.ConnCase do
   PostgreSQL, you can even run database tests asynchronously
   by setting `use GestorAusenciasWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
+
+  Pages are in Spanish here, as for a visitor with a Spanish browser. The tests
+  of `GestorAusenciasWeb.Locale` read them in English.
   """
 
   use ExUnit.CaseTemplate
@@ -26,14 +29,21 @@ defmodule GestorAusenciasWeb.ConnCase do
 
       # Import conveniences for testing with connections
       import Plug.Conn
-      import Phoenix.ConnTest
+      import Phoenix.ConnTest, except: [build_conn: 0]
       import GestorAusenciasWeb.ConnCase
     end
   end
 
   setup tags do
     GestorAusencias.DataCase.setup_sandbox(tags)
-    {:ok, conn: Phoenix.ConnTest.build_conn()}
+    # For the components that a test draws by itself, without a page.
+    Gettext.put_locale(GestorAusencias.Gettext, "es")
+    {:ok, conn: build_conn()}
+  end
+
+  @doc "A connection from a browser in Spanish."
+  def build_conn do
+    Plug.Conn.put_req_header(Phoenix.ConnTest.build_conn(), "accept-language", "es-ES,es;q=0.9")
   end
 
   @doc """

@@ -1,13 +1,14 @@
 defmodule GestorAusenciasWeb.TimeOffComponents do
   @moduledoc """
   UI building blocks for the time-off screens: badges, avatars, balance
-  cards, absence bars and Spanish date formatting. Imported into every LiveView and
+  cards, absence bars, dates and labels. Imported into every LiveView and
   template through `GestorAusenciasWeb.html_helpers/0`.
 
   Tailwind only generates classes it can find written out in full in the
   source, so every colour class below is a complete literal string.
   """
   use Phoenix.Component
+  use Gettext, backend: GestorAusencias.Gettext
 
   import GestorAusenciasWeb.CoreComponents, only: [icon: 1]
 
@@ -17,22 +18,15 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
 
   ## Dates
 
-  @months ~w(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
-  @short_months ~w(ene feb mar abr may jun jul ago sep oct nov dic)
-  @weekdays ~w(lunes martes miércoles jueves viernes sábado domingo)
-  @weekday_letters ~w(L M X J V S D)
+  # Days come before months in both languages, so only the names change.
 
-  @doc ~S|"1 feb 2027"|
-  def format_date(%Date{} = date),
-    do: "#{date.day} #{Enum.at(@short_months, date.month - 1)} #{date.year}"
+  @doc ~S|"1 Feb 2027"|
+  def format_date(%Date{} = date), do: "#{format_day(date)} #{date.year}"
 
-  @doc ~S|"lunes, 1 de febrero"|
-  def format_date_long(%Date{} = date) do
-    weekday = Enum.at(@weekdays, Date.day_of_week(date) - 1)
-    "#{weekday}, #{date.day} de #{month_name(date.month)}"
-  end
+  @doc ~S|"1 Feb"|
+  def format_day(%Date{} = date), do: "#{date.day} #{short_month_name(date.month)}"
 
-  @doc ~S|"1–5 feb 2027", "28 ene – 3 feb 2027" or "1 feb 2027" for a single day|
+  @doc ~S|"1–5 Feb 2027", "28 Jan – 3 Feb 2027" or "1 Feb 2027" for a single day|
   def format_range(%Date{} = first, %Date{} = last) do
     cond do
       first == last ->
@@ -42,39 +36,59 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
         "#{first.day}–#{format_date(last)}"
 
       first.year == last.year ->
-        "#{first.day} #{Enum.at(@short_months, first.month - 1)} – #{format_date(last)}"
+        "#{format_day(first)} – #{format_date(last)}"
 
       true ->
         "#{format_date(first)} – #{format_date(last)}"
     end
   end
 
-  def month_name(month) when month in 1..12, do: Enum.at(@months, month - 1)
+  # Each list is one text to translate, because some names are the same in English
+  # ("May", or the T of Tuesday and Thursday) but not in other languages.
 
-  @doc "One-letter weekday used in the calendar header (L M X J V S D)."
-  def weekday_letter(%Date{} = date), do: Enum.at(@weekday_letters, Date.day_of_week(date) - 1)
+  def month_name(month) when month in 1..12 do
+    gettext(
+      "January February March April May June July August September October November December"
+    )
+    |> nth_word(month)
+  end
+
+  defp short_month_name(month) when month in 1..12 do
+    gettext("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec") |> nth_word(month)
+  end
+
+  @doc "One-letter weekday used in the calendar header (M T W T F S S)."
+  def weekday_letter(%Date{} = date) do
+    gettext("M T W T F S S") |> nth_word(Date.day_of_week(date))
+  end
+
+  defp nth_word(words, number), do: words |> String.split() |> Enum.at(number - 1)
 
   @doc "The date in Spain of a moment stored in UTC."
   def format_datetime(%DateTime{} = datetime) do
     datetime |> LocalDate.from_utc() |> format_date()
   end
 
-  @doc ~S|"1 día" / "5 días"|
-  def days_label(1), do: "1 día"
-  def days_label(days), do: "#{days} días"
+  @doc ~S|"1 day" / "5 days"|
+  def days_label(days), do: ngettext("1 day", "%{count} days", days)
 
-  @doc ~S|With an adjective that agrees: "1 día laborable" / "5 días laborables"|
-  def days_label(1, adjective), do: "1 día #{adjective}"
-  def days_label(days, adjective), do: "#{days} días #{adjective}s"
+  @doc ~S|"1 working day" / "5 working days"|
+  def working_days_label(days), do: ngettext("1 working day", "%{count} working days", days)
 
   ## Labels
 
-  def status_label(:pending), do: "Pendiente"
-  def status_label(:approved), do: "Aprobada"
-  def status_label(:rejected), do: "Rechazada"
-  def status_label(:cancelled), do: "Cancelada"
+  def status_label(:pending), do: gettext("Pending")
+  def status_label(:approved), do: gettext("Approved")
+  def status_label(:rejected), do: gettext("Rejected")
+  def status_label(:cancelled), do: gettext("Cancelled")
 
   def type_label(type), do: AbsenceType.label(type)
+
+  @doc "The absence type inside a sentence: \"5 days of vacation\"."
+  def type_in_sentence(type), do: type |> type_label() |> String.downcase()
+
+  def role_label(:manager), do: gettext("Manager")
+  def role_label(:employee), do: gettext("Employee")
 
   ## Colours
 
@@ -97,6 +111,35 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
   defp type_stroke(type), do: Map.get(@type_strokes, type, "stroke-slate-500")
 
   ## Components
+
+  @doc """
+  A text with some words highlighted: `*bold*` or `` `code` ``. The marks are in the
+  translated text, so each language can put those words where it needs them.
+  """
+  attr :text, :string, required: true
+
+  def rich_text(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :pieces,
+        String.split(assigns.text, ~r/\*[^*]+\*|`[^`]+`/, include_captures: true)
+      )
+
+    ~H"""
+    <.rich_piece :for={piece <- @pieces} text={piece} />
+    """
+  end
+
+  defp rich_piece(%{text: "*" <> _} = assigns) do
+    ~H|<span class="font-medium text-base-content">{String.trim(@text, "*")}</span>|
+  end
+
+  defp rich_piece(%{text: "`" <> _} = assigns) do
+    ~H|<code class="font-mono font-medium">{String.trim(@text, "`")}</code>|
+  end
+
+  defp rich_piece(assigns), do: ~H|{@text}|
 
   @doc "Coloured pill with the request status."
   attr :status, :atom, required: true
@@ -237,11 +280,12 @@ defmodule GestorAusenciasWeb.TimeOffComponents do
       <div class="min-w-0">
         <.type_badge type={@balance.type} />
         <p class="mt-1 text-sm">
-          de {@balance.allowance} días disponibles<span class="sr-only"> en {@balance.year}</span>
+          {gettext("of %{total} days available", total: @balance.allowance)}
+          <span class="sr-only">{gettext("in %{year}", year: @balance.year)}</span>
         </p>
         <p class="mt-2 text-xs text-base-content/65">
-          {days_label(@balance.approved, "aprobado")}<br />
-          {days_label(@balance.pending, "pendiente")}
+          {ngettext("1 day approved", "%{count} days approved", @balance.approved)}<br />
+          {ngettext("1 day pending", "%{count} days pending", @balance.pending)}
         </p>
       </div>
     </div>

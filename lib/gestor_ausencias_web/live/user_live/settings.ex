@@ -9,21 +9,26 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <h1 class="text-2xl font-semibold tracking-tight">Ajustes de la cuenta</h1>
+      <h1 class="text-2xl font-semibold tracking-tight">{gettext("Account settings")}</h1>
       <p class="mt-1 text-sm text-base-content/65">
-        Cambia tu correo, tu contraseña y tus tokens de API.
+        {gettext("Change your email, your password and your API tokens.")}
       </p>
 
       <div class="mt-6 grid items-start gap-4 lg:grid-cols-2">
         <%= if @public_demo? do %>
-          <.settings_card id="demo-locked" title="Correo y contraseña" icon="hero-lock-closed">
+          <.settings_card
+            id="demo-locked"
+            title={gettext("Email and password")}
+            icon="hero-lock-closed"
+          >
             <p class="text-sm text-base-content/70">
-              En la demo pública no se pueden cambiar el correo ni la contraseña,
-              para que las cuentas sigan funcionando para todo el mundo.
+              {gettext(
+                "The public demo doesn't let you change the email or the password, so the accounts keep working for everyone."
+              )}
             </p>
           </.settings_card>
         <% else %>
-          <.settings_card id="email-settings" title="Correo" icon="hero-envelope">
+          <.settings_card id="email-settings" title={gettext("Email")} icon="hero-envelope">
             <.form
               for={@email_form}
               id="email_form"
@@ -33,16 +38,18 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
               <.input
                 field={@email_form[:email]}
                 type="email"
-                label="Correo electrónico"
+                label={gettext("Email address")}
                 autocomplete="username"
                 spellcheck="false"
                 required
               />
-              <.button variant="primary" phx-disable-with="Enviando...">Cambiar correo</.button>
+              <.button variant="primary" phx-disable-with={gettext("Sending...")}>{gettext(
+                "Change email"
+              )}</.button>
             </.form>
           </.settings_card>
 
-          <.settings_card id="password-settings" title="Contraseña" icon="hero-lock-closed">
+          <.settings_card id="password-settings" title={gettext("Password")} icon="hero-lock-closed">
             <.form
               for={@password_form}
               id="password_form"
@@ -62,7 +69,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
               <.input
                 field={@password_form[:password]}
                 type="password"
-                label="Nueva contraseña"
+                label={gettext("New password")}
                 autocomplete="new-password"
                 spellcheck="false"
                 required
@@ -70,12 +77,12 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
               <.input
                 field={@password_form[:password_confirmation]}
                 type="password"
-                label="Repite la nueva contraseña"
+                label={gettext("Confirm new password")}
                 autocomplete="new-password"
                 spellcheck="false"
               />
-              <.button variant="primary" phx-disable-with="Guardando...">
-                Guardar contraseña
+              <.button variant="primary" phx-disable-with={gettext("Saving...")}>
+                {gettext("Save password")}
               </.button>
             </.form>
           </.settings_card>
@@ -83,22 +90,24 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
 
         <.settings_card
           id="api-access"
-          title="Acceso a la API"
+          title={gettext("API access")}
           icon="hero-key"
           class={!@public_demo? && "lg:col-span-2"}
         >
           <p class="text-sm text-base-content/70">
-            Un token te permite leer tus solicitudes (y, si eres responsable, las de tu equipo)
-            desde otras herramientas con <code class="font-mono">GET /api/time_off_requests</code>.
-            Caduca a los 90 días y deja de funcionar si cambias de contraseña.
+            <.rich_text text={
+              gettext(
+                "A token lets you read your requests (and your team's, if you are a manager) from other tools with `GET /api/time_off_requests`. It expires after 90 days and stops working if you change your password."
+              )
+            } />
           </p>
           <.button
             id="create-api-token"
             class="btn mt-4"
             phx-click="create_api_token"
-            phx-disable-with="Creando..."
+            phx-disable-with={gettext("Creating...")}
           >
-            Crear token de API
+            {gettext("Create API token")}
           </.button>
 
           <div
@@ -107,14 +116,14 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
             class="mt-4 space-y-2 rounded-box border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-400/30 dark:bg-amber-400/10"
           >
             <p class="font-medium text-amber-900 dark:text-amber-200">
-              Cópialo ahora: por seguridad no lo volverás a ver.
+              {gettext("Copy it now: for security, you won't see it again.")}
             </p>
             <code
               id="api-token-value"
               class="block break-all rounded bg-base-100 p-2 font-mono text-xs"
               phx-no-format
             >{@api_token}</code>
-            <p class="text-amber-900/80 dark:text-amber-200/80">Ejemplo:</p>
+            <p class="text-amber-900/80 dark:text-amber-200/80">{gettext("Example:")}</p>
             <code class="block break-all rounded bg-base-100 p-2 font-mono text-xs">
               curl -H "Authorization: Bearer {@api_token}" {url(~p"/api/time_off_requests")}
             </code>
@@ -151,13 +160,13 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
     socket =
       case Accounts.update_user_email(socket.assigns.current_scope.user, token) do
         {:ok, _user} ->
-          put_toast(socket, :info, "Correo cambiado.")
+          put_toast(socket, :info, gettext("Email changed."))
 
         {:error, _} ->
           put_toast(
             socket,
             :error,
-            "El enlace para cambiar el correo no es válido o ha caducado."
+            gettext("The link to change your email is invalid or has expired.")
           )
       end
 
@@ -177,7 +186,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
       |> assign(:trigger_submit, false)
       |> assign(:api_token, nil)
       |> assign(:public_demo?, GestorAusencias.Demo.public?())
-      |> assign(:page_title, "Ajustes")
+      |> assign(:page_title, gettext("Settings"))
 
     {:ok, socket}
   end
@@ -186,7 +195,11 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
   def handle_event(event, _params, socket)
       when event in ["update_email", "update_password"] and socket.assigns.public_demo? do
     {:noreply,
-     put_toast(socket, :error, "En la demo no se pueden cambiar el correo ni la contraseña.")}
+     put_toast(
+       socket,
+       :error,
+       gettext("The demo doesn't let you change the email or the password.")
+     )}
   end
 
   def handle_event("validate_email", params, socket) do
@@ -214,7 +227,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
           &url(~p"/users/settings/confirm-email/#{&1}")
         )
 
-        info = "Te hemos enviado un enlace a la nueva dirección para confirmar el cambio."
+        info = gettext("We have sent a link to the new address to confirm the change.")
         {:noreply, socket |> put_toast(:info, info)}
 
       changeset ->
@@ -231,7 +244,7 @@ defmodule GestorAusenciasWeb.UserLive.Settings do
     else
       {:noreply,
        socket
-       |> put_toast(:error, "Vuelve a iniciar sesión para crear un token.")
+       |> put_toast(:error, gettext("Log in again to create a token."))
        |> redirect(to: ~p"/users/log-in")}
     end
   end

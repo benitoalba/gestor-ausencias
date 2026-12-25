@@ -100,3 +100,102 @@ msgstr "debe ser mayor o igual que %{number}"
 
 msgid "must be equal to %{number}"
 msgstr "debe ser igual a %{number}"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "%-d %b %Y"
+msgstr "%d/%m/%Y"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "%{type} allows at most %{max} working days in a row (this request takes %{days})"
+msgstr "%{type} admite como máximo %{max} días laborables seguidos (esta solicitud ocupa %{days})"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "can't be in the past"
+msgstr "no puede ser una fecha pasada"
+
+#: lib/gestor_ausencias/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "did not change"
+msgstr "no ha cambiado"
+
+#: lib/gestor_ausencias/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "does not match password"
+msgstr "no coincide con la contraseña"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "give a reason for the rejection"
+msgstr "indica el motivo del rechazo"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "must be in the same year: split the time off into two requests"
+msgstr "debe ser del mismo año: divide la ausencia en dos solicitudes"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "must be on or after the start date"
+msgstr "debe ser igual o posterior a la fecha de inicio"
+
+#: lib/gestor_ausencias/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "must have the @ sign and no spaces"
+msgstr "debe contener una @ y ningún espacio"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "overlaps with another pending or approved request of yours"
+msgstr "se solapa con otra solicitud tuya pendiente o aprobada"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "overlaps with your request from %{from} to %{to}"
+msgstr "se solapa con tu solicitud del %{from} al %{to}"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "the dates don't include any working days"
+msgstr "el periodo no incluye ningún día laborable"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "the time off has already started"
+msgstr "la ausencia ya ha empezado"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this decision had already been undone"
+msgstr "esta decisión ya se había deshecho"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this person already has another request from %{from} to %{to}"
+msgstr "la persona ya tiene otra solicitud del %{from} al %{to}"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this person only has 1 day of %{type} left in %{year}, and this request takes %{days}"
+msgid_plural "this person only has %{count} days of %{type} left in %{year}, and this request takes %{days}"
+msgstr[0] "a la persona solo le queda 1 día de %{type} en %{year} y esta solicitud ocupa %{days}"
+msgstr[1] "a la persona solo le quedan %{count} días de %{type} en %{year} y esta solicitud ocupa %{days}"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this request is no longer pending"
+msgstr "esta solicitud ya no está pendiente"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "time off for %{year} can't be requested yet"
+msgstr "todavía no se pueden pedir ausencias para %{year}"
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "you only have 1 day of %{type} left in %{year}, and this request takes %{days}"
+msgid_plural "you only have %{count} days of %{type} left in %{year}, and this request takes %{days}"
+msgstr[0] "solo te queda 1 día de %{type} en %{year} y esta solicitud ocupa %{days}"
+msgstr[1] "solo te quedan %{count} días de %{type} en %{year} y esta solicitud ocupa %{days}"

@@ -7,8 +7,8 @@ defmodule GestorAusencias.TimeOff.WorkingDaysTest do
 
   # A fixed calendar, so these tests don't depend on config/config.exs.
   @holidays %{
-    ~D[2027-01-01] => "Año Nuevo",
-    ~D[2027-01-06] => "Epifanía del Señor",
+    ~D[2027-01-01] => "New Year's Day",
+    ~D[2027-01-06] => "Epiphany",
     ~D[2027-03-26] => "Viernes Santo"
   }
 

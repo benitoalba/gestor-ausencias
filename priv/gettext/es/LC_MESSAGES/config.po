@@ -1,0 +1,48 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Vacation"
+msgstr "Vacaciones"
+
+msgid "Personal leave"
+msgstr "Asuntos propios"
+
+msgid "New Year's Day"
+msgstr "Año Nuevo"
+
+msgid "Epiphany"
+msgstr "Epifanía del Señor"
+
+msgid "Good Friday"
+msgstr "Viernes Santo"
+
+msgid "Labour Day"
+msgstr "Fiesta del Trabajo"
+
+msgid "Assumption of Mary"
+msgstr "Asunción de la Virgen"
+
+msgid "National Day of Spain"
+msgstr "Fiesta Nacional de España"
+
+msgid "All Saints' Day"
+msgstr "Todos los Santos"
+
+msgid "Constitution Day"
+msgstr "Día de la Constitución"
+
+msgid "Immaculate Conception"
+msgstr "Inmaculada Concepción"
+
+msgid "Christmas Day"
+msgstr "Navidad"

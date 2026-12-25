@@ -16,50 +16,54 @@ A time-off manager for small teams, built with Elixir, Phoenix LiveView and Post
 </div>
 
 Employees request vacation and other absences, their manager approves them, and the
-whole team sees who is away on a live calendar. The interface is in Spanish.
+whole team sees who is away on a live calendar. The interface is in English and Spanish.
 
 **Live demo: <https://gestor-ausencias-demo.onrender.com>.** Sign in with one click as any
 of the demo accounts. Every visitor shares those accounts, and the data goes back
 to its starting state every day. If nobody has used it for a while, the first page
 can take up to a minute while the server starts.
 
-![Team calendar](docs/screenshots/cuadrante.png)
+![Team calendar](docs/screenshots/en/calendar.png)
 
 ## Features
 
-- **My absences** (*Mis ausencias*): the days left this year (of 23 vacation days and
-  2 personal days), how long until your next absence, a request form that shows how many working days the request uses before
-  you send it, and a list of your requests. Pending requests can be cancelled.
+- **My time off**: the days left this year (of 23 vacation days and 2 days of personal
+  leave), how long until your next absence, a request form that shows how many working
+  days the request uses before you send it, and a list of your requests. Pending
+  requests can be cancelled.
 - **Working days** skip weekends and Spanish national holidays. Holidays and absence
   types are set in `config/config.exs`.
 - **Validation**: end date not before start date, no past dates, no overlap with
   another pending or approved request, enough balance left, and a maximum number of
-  consecutive days per type. Error messages are in Spanish.
-- **Approvals** (*Aprobaciones*): the team manager approves or rejects each request.
+  consecutive days per type.
+- **Approvals**: the team manager approves or rejects each request.
   A rejection needs a reason. The manager sees the balance left after the request and,
   when teammates are away on those days, a warning with a small calendar of those weeks.
   A decision can be undone until the absence starts: the request is pending again.
-- **Team calendar** (*Cuadrante*): a monthly view of the whole team, filterable by
+- **Team calendar**: a monthly view of the whole team, filterable by
   person and type. It updates live over Phoenix PubSub when someone requests or
   gets an approval. Below it, who is away today and in the next two weeks.
-- **CSV export**: the *Exportar* button on the calendar downloads the month's
-  absences, with the current filters, as a CSV that Excel in Spanish opens correctly
-  (`;` separator, UTF-8 with a BOM, dd/mm/yyyy dates). It lists each absence's
+- **CSV export**: the *Export* button on the calendar downloads the month's absences,
+  with the current filters, as a CSV that Excel opens correctly with Spain's regional
+  settings (`;` separator, UTF-8 with a BOM, dd/mm/yyyy dates). It lists each absence's
   working days and how many of them fall in that month.
 - **JSON API**: `GET /api/time_off_requests` with a bearer token each user creates
   in Settings. Employees see their own requests; managers see their team's.
 - **Sign-in** with a password or an emailed magic link (`phx.gen.auth`). There is no
   public sign-up: HR creates the accounts.
+- **English and Spanish**: the first visit follows the browser's language, and the
+  header button switches and remembers it. Pages, errors, dates, holidays, emails, the
+  CSV and the API are translated; the comments people write stay as they wrote them.
 - **Light and dark themes**: follows the system setting; the header button switches
   and remembers it. Text and controls meet WCAG AA contrast in both themes.
 - **On phones** the navigation moves to a bottom tab bar, and the calendar opens on
   today.
 
-| My absences | Approvals |
+| My time off | Approvals |
 | --- | --- |
-| ![My absences](docs/screenshots/mis-ausencias.png) | ![Approvals](docs/screenshots/aprobaciones.png) |
+| ![My time off](docs/screenshots/en/my-time-off.png) | ![Approvals](docs/screenshots/en/approvals.png) |
 | **Dark theme** | **Sign-in** |
-| ![Team calendar in the dark theme](docs/screenshots/cuadrante-oscuro.png) | ![Sign-in page with the demo accounts](docs/screenshots/login.png) |
+| ![Team calendar in the dark theme](docs/screenshots/en/calendar-dark.png) | ![Sign-in page with the demo accounts](docs/screenshots/en/login.png) |
 
 ## Running it
 
@@ -82,11 +86,11 @@ relative to today; `mix ecto.reset` starts over.
 
 ## Tests
 
-`mix test` runs 279 tests (1 doctest and 278 tests): working days and balances,
+`mix test` runs 315 tests (1 doctest and 314 tests): working days and balances,
 every validation rule, permissions, the three LiveView screens including live
-updates, the API, the CSV export and the demo mode. `mix precommit` also checks for
-compiler warnings and formatting. GitHub Actions runs the same checks on every push
-and pull request.
+updates, both languages, the API, the CSV export and the demo mode. A text without its
+Spanish translation is a failed test. `mix precommit` also checks for compiler warnings
+and formatting. GitHub Actions runs the same checks on every push and pull request.
 
 ## Deployment
 
@@ -137,6 +141,10 @@ works on other hosts too: set `PHX_HOST` to your domain.
   not reveal which requests exist.
 - **Injectable time**: validations take a `today:` option, so tests use a fixed
   date.
+- **One language per process**: each visitor's page is an Elixir process with its own
+  language, so when a manager approves a request, the same event shows up in English on
+  one screen and in Spanish on another. The code has the English texts and
+  `priv/gettext/es` the Spanish ones ([Gettext](https://gettext.hexdocs.pm)).
 - **Pure modules**: `WorkingDays` and `Balance` have no database access and are
   easy to test.
 
@@ -172,7 +180,7 @@ rato, la primera carga puede tardar hasta un minuto mientras arranca el servidor
 - **Validaciones.** La fecha de fin no puede ser anterior a la de inicio, no se piden
   días pasados, una solicitud no puede solaparse con otra pendiente o aprobada, no
   se puede pedir más saldo del que queda y cada tipo tiene un máximo de días seguidos
-  (15 para vacaciones). Los mensajes de error están en español.
+  (15 para vacaciones).
 - **Aprobaciones.** La persona responsable del equipo aprueba o rechaza cada solicitud.
   Para rechazar tiene que escribir el motivo. Ve el saldo que le quedaría al empleado
   y, si otras personas del equipo faltan esos días, un aviso con un calendario pequeño
@@ -183,7 +191,7 @@ rato, la primera carga puede tardar hasta un minuto mientras arranca el servidor
   alguien pide o se aprueba una ausencia, cambia en todas las pantallas abiertas sin
   recargar. Debajo, quién está fuera hoy y en las próximas dos semanas.
 - **Exportar a CSV.** El botón *Exportar* del cuadrante descarga las ausencias del
-  mes, con los filtros aplicados, en un CSV que Excel en español abre bien
+  mes, con los filtros aplicados, en un CSV que Excel abre bien con la región España
   (separador `;`, UTF-8 con BOM y fechas dd/mm/aaaa). Incluye los días laborables de
   cada ausencia y los que caen dentro de ese mes.
 - **API JSON.** `GET /api/time_off_requests` con token de tipo *Bearer* que cada
@@ -191,6 +199,10 @@ rato, la primera carga puede tardar hasta un minuto mientras arranca el servidor
   su equipo.
 - **Acceso.** Inicio de sesión con contraseña o con enlace mágico por correo
   (`phx.gen.auth`). No hay registro público: las cuentas las crea Recursos Humanos.
+- **Español e inglés.** La primera visita sigue el idioma del navegador; el botón de la
+  cabecera lo cambia y lo recuerda. Están traducidos las páginas, los errores, las
+  fechas, los festivos, los correos, el CSV y la API. Los comentarios que escribe la
+  gente se quedan como están.
 - **Tema claro y oscuro.** Sigue el ajuste del sistema; el botón de la cabecera lo
   cambia y lo recuerda. En los dos temas, textos y controles cumplen el contraste
   AA de WCAG.
@@ -246,7 +258,7 @@ Laura y aprueba una solicitud desde otra.
 Crea un token en **Ajustes → Acceso a la API** y úsalo así:
 
 ```bash
-curl -H "Authorization: Bearer TU_TOKEN" \
+curl -H "Authorization: Bearer TU_TOKEN" -H "Accept-Language: es" \
   "http://localhost:4000/api/time_off_requests?status=approved&year=2027"
 ```
 
@@ -273,12 +285,13 @@ curl -H "Authorization: Bearer TU_TOKEN" \
 
 Filtros opcionales: `status` (`pending`, `approved`, `rejected`, `cancelled`) y
 `year`. `GET /api/time_off_requests/:id` devuelve una sola solicitud, o 404 si no
-existe o no tienes acceso. Sin token válido, la respuesta es 401.
+existe o no tienes acceso. Sin token válido, la respuesta es 401. `type_label` y los
+mensajes de error están en el idioma de `Accept-Language`, o en inglés si no lo envías.
 
 ## Tests
 
 ```bash
-mix test         # 279 tests: 1 doctest y 278 tests
+mix test         # 315 tests: 1 doctest y 314 tests
 mix precommit    # compila sin avisos, formatea el código y pasa los tests
 ```
 
@@ -287,7 +300,8 @@ GitHub Actions hace las mismas comprobaciones en cada push y en cada pull reques
 
 Cubren el cálculo de días laborables y saldos, todas las validaciones, los permisos
 (un responsable solo revisa a su equipo), las tres pantallas en LiveView, incluidas
-las actualizaciones en directo, la API, la exportación a CSV y el modo demo.
+las actualizaciones en directo, los dos idiomas, la API, la exportación a CSV y el modo
+demo. Si a un texto le falta la traducción al español, falla un test.
 
 ## Despliegue
 
@@ -345,6 +359,10 @@ imagen de Docker también sirve en otros servidores: define `PHX_HOST` con tu do
   para no revelar qué solicitudes existen.
 - **Tiempo inyectable.** Las validaciones reciben `today:` como opción, así los tests
   usan una fecha fija y no fallan según el día en que se ejecutan.
+- **Un idioma por proceso.** La página de cada visitante es un proceso de Elixir con su
+  propio idioma. Cuando la responsable aprueba una solicitud, el mismo aviso sale en
+  inglés en una pantalla y en español en otra. Los textos están en inglés en el código
+  y en español en `priv/gettext/es` ([Gettext](https://gettext.hexdocs.pm)).
 - **Lógica pura aparte.** `WorkingDays` y `Balance` son funciones puras sin base de
   datos, fáciles de probar y de reutilizar.
 
@@ -358,6 +376,8 @@ lib/gestor_ausencias/time_off/balance.ex      saldo por tipo y año
 lib/gestor_ausencias_web/live/                pantallas LiveView
 lib/gestor_ausencias_web/controllers/api/     API JSON
 lib/gestor_ausencias_web/calendar_csv.ex      exportación del cuadrante a CSV
+lib/gestor_ausencias_web/locale.ex            idioma de cada visitante
+priv/gettext/es/                              textos en español
 lib/gestor_ausencias/demo.ex                  cuentas y datos de demostración
 ```
 

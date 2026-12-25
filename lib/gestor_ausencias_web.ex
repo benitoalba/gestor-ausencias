@@ -40,7 +40,7 @@ defmodule GestorAusenciasWeb do
     quote do
       use Phoenix.Controller, formats: [:html, :json]
 
-      use Gettext, backend: GestorAusenciasWeb.Gettext
+      use Gettext, backend: GestorAusencias.Gettext
 
       import Plug.Conn
 
@@ -82,18 +82,18 @@ defmodule GestorAusenciasWeb do
   defp html_helpers do
     quote do
       # Translation
-      use Gettext, backend: GestorAusenciasWeb.Gettext
+      use Gettext, backend: GestorAusencias.Gettext
 
       # HTML escaping functionality
       import Phoenix.HTML
       # Core UI components
       import GestorAusenciasWeb.CoreComponents
-      # Badges, avatars, balance cards and Spanish date formatting
+      # Badges, avatars, balance cards and dates
       import GestorAusenciasWeb.TimeOffComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS
-      alias GestorAusenciasWeb.Layouts
+      alias GestorAusenciasWeb.{Layouts, Locale}
 
       # Routes generation with the ~p sigil
       unquote(verified_routes())

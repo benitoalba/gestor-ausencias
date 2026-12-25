@@ -7,6 +7,11 @@ defmodule GestorAusenciasWeb.CalendarCSVTest do
 
   @february ~D[2027-02-01]
 
+  setup do
+    Gettext.put_locale(GestorAusencias.Gettext, "es")
+    :ok
+  end
+
   defp absence(name, attrs \\ []) do
     defaults = %{
       user: %User{name: name},
@@ -35,6 +40,15 @@ defmodule GestorAusenciasWeb.CalendarCSVTest do
     assert csv ==
              "﻿Persona;Tipo;Estado;Desde;Hasta;Días laborables;Días laborables en febrero 2027\r\n" <>
                "Ana Ruiz;Vacaciones;Aprobada;01/02/2027;05/02/2027;5;5\r\n"
+  end
+
+  test "in English only the words change, not the format" do
+    Gettext.put_locale(GestorAusencias.Gettext, "en")
+
+    assert lines([absence("Ana Ruiz")]) == [
+             "Person;Type;Status;From;To;Working days;Working days in February 2027",
+             "Ana Ruiz;Vacation;Approved;01/02/2027;05/02/2027;5;5"
+           ]
   end
 
   test "lists people alphabetically, then by date" do

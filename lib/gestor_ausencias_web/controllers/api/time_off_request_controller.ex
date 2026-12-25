@@ -37,7 +37,7 @@ defmodule GestorAusenciasWeb.API.TimeOffRequestController do
       _ ->
         conn
         |> put_status(:not_found)
-        |> json(%{error: "No existe o no tienes acceso"})
+        |> json(%{error: gettext("It doesn't exist or you don't have access")})
     end
   end
 
@@ -54,14 +54,14 @@ defmodule GestorAusenciasWeb.API.TimeOffRequestController do
   defp parse_status(status) when status in @statuses, do: {:ok, String.to_existing_atom(status)}
 
   defp parse_status(_status),
-    do: {:error, "status debe ser uno de: #{Enum.join(@statuses, ", ")}"}
+    do: {:error, gettext("status must be one of: %{values}", values: Enum.join(@statuses, ", "))}
 
   defp parse_year(nil), do: {:ok, nil}
 
   defp parse_year(year) do
     case is_binary(year) && Integer.parse(year) do
       {year, ""} when year in 2000..2100 -> {:ok, year}
-      _ -> {:error, "year debe ser un año, por ejemplo 2027"}
+      _ -> {:error, gettext("year must be a year, for example 2027")}
     end
   end
 end

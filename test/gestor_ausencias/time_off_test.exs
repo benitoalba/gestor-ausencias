@@ -51,7 +51,7 @@ defmodule GestorAusencias.TimeOffTest do
       attrs = %{type: :vacaciones, start_date: ~D[2027-02-05], end_date: ~D[2027-02-01]}
 
       assert {:error, changeset} = create(scope, attrs)
-      assert "debe ser igual o posterior a la fecha de inicio" in errors_on(changeset).end_date
+      assert "must be on or after the start date" in errors_on(changeset).end_date
     end
 
     test "gives one error for an end date in an earlier year", %{scope: scope} do
@@ -59,14 +59,14 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = create(scope, attrs)
 
-      assert errors_on(changeset).end_date == ["debe ser igual o posterior a la fecha de inicio"]
+      assert errors_on(changeset).end_date == ["must be on or after the start date"]
     end
 
     test "rejects dates in the past", %{scope: scope} do
       attrs = %{type: :vacaciones, start_date: ~D[2026-12-28], end_date: ~D[2027-01-05]}
 
       assert {:error, changeset} = create(scope, attrs)
-      assert "no puede ser una fecha pasada" in errors_on(changeset).start_date
+      assert "can't be in the past" in errors_on(changeset).start_date
     end
 
     test "rejects a request that spans two years", %{scope: scope} do
@@ -74,7 +74,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = create(scope, attrs)
       assert [message] = errors_on(changeset).end_date
-      assert message =~ "mismo año"
+      assert message =~ "same year"
     end
 
     test "rejects years whose holidays are not configured yet", %{scope: scope} do
@@ -83,7 +83,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = create(scope, attrs)
 
-      assert "todavía no se pueden pedir ausencias para 2028" in errors_on(changeset).start_date
+      assert "time off for 2028 can't be requested yet" in errors_on(changeset).start_date
     end
 
     test "rejects a period without working days", %{scope: scope} do
@@ -91,7 +91,7 @@ defmodule GestorAusencias.TimeOffTest do
       attrs = %{type: :vacaciones, start_date: ~D[2027-02-06], end_date: ~D[2027-02-07]}
 
       assert {:error, changeset} = create(scope, attrs)
-      assert "el periodo no incluye ningún día laborable" in errors_on(changeset).end_date
+      assert "the dates don't include any working days" in errors_on(changeset).end_date
     end
 
     test "enforces the maximum consecutive days of each type", %{scope: scope} do
@@ -100,13 +100,13 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = create(scope, attrs)
       assert [message] = errors_on(changeset).end_date
-      assert message =~ "máximo 15 días laborables seguidos"
+      assert message =~ "at most 15 working days in a row"
 
       # asuntos propios allows 2 in a row
       attrs = %{type: :asuntos_propios, start_date: ~D[2027-02-01], end_date: ~D[2027-02-03]}
       assert {:error, changeset} = create(scope, attrs)
       assert [message] = errors_on(changeset).end_date
-      assert message =~ "máximo 2 días"
+      assert message =~ "at most 2 working days"
     end
 
     test "rejects a request overlapping the user's pending request", %{scope: scope} do
@@ -116,7 +116,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = create(scope, attrs)
 
-      assert ["se solapa con tu solicitud del 01/02/2027 al 05/02/2027"] =
+      assert ["overlaps with your request from 1 Feb 2027 to 5 Feb 2027"] =
                errors_on(changeset).start_date
     end
 
@@ -176,7 +176,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = create(ctx.scope, attrs)
       assert [message] = errors_on(changeset).end_date
-      assert message =~ "solo te quedan 8 días de vacaciones en 2027"
+      assert message =~ "you only have 8 days of vacation left in 2027"
 
       # 8 days still fit
       assert {:ok, _} = create(ctx.scope, %{attrs | end_date: ~D[2027-03-10]})
@@ -192,7 +192,7 @@ defmodule GestorAusencias.TimeOffTest do
       attrs = %{type: :asuntos_propios, start_date: ~D[2027-03-01], end_date: ~D[2027-03-01]}
       assert {:error, changeset} = create(scope, attrs)
       assert [message] = errors_on(changeset).end_date
-      assert message =~ "solo te quedan 0 días"
+      assert message =~ "you only have 0 days"
     end
 
     test "the database refuses overlaps even if the changeset check is skipped", %{scope: scope} do
@@ -210,7 +210,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = Repo.insert(changeset)
 
-      assert "se solapa con otra solicitud tuya pendiente o aprobada" in errors_on(changeset).start_date
+      assert "overlaps with another pending or approved request of yours" in errors_on(changeset).start_date
     end
   end
 
@@ -253,7 +253,7 @@ defmodule GestorAusencias.TimeOffTest do
       request = approved_request_fixture(ctx.employee, ctx.manager)
 
       assert {:error, changeset} = TimeOff.cancel_request(ctx.scope, request.id)
-      assert "esta solicitud ya no está pendiente" in errors_on(changeset).status
+      assert "this request is no longer pending" in errors_on(changeset).status
     end
 
     test "can't cancel someone else's request", ctx do
@@ -298,7 +298,7 @@ defmodule GestorAusencias.TimeOffTest do
                  "manager_comment" => ""
                })
 
-      assert "indica el motivo del rechazo" in errors_on(changeset).manager_comment
+      assert "give a reason for the rejection" in errors_on(changeset).manager_comment
     end
 
     test "a request can only be reviewed once", ctx do
@@ -307,7 +307,7 @@ defmodule GestorAusencias.TimeOffTest do
       assert {:error, changeset} =
                TimeOff.review_request(Scope.for_user(ctx.manager), request.id, :rejected)
 
-      assert "esta solicitud ya no está pendiente" in errors_on(changeset).status
+      assert "this request is no longer pending" in errors_on(changeset).status
     end
 
     test "another team's manager can't review it", ctx do
@@ -370,7 +370,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = reopen(ctx.manager_scope, request)
 
-      assert "la persona ya tiene otra solicitud del 05/02/2027 al 08/02/2027" in errors_on(
+      assert "this person already has another request from 5 Feb 2027 to 8 Feb 2027" in errors_on(
                changeset
              ).start_date
 
@@ -385,7 +385,7 @@ defmodule GestorAusencias.TimeOffTest do
 
       assert {:error, changeset} = reopen(ctx.manager_scope, request)
 
-      assert "a la persona solo le quedan 8 días de vacaciones en 2027 y esta solicitud ocupa 15" in errors_on(
+      assert "this person only has 8 days of vacation left in 2027, and this request takes 15" in errors_on(
                changeset
              ).end_date
     end
@@ -399,7 +399,7 @@ defmodule GestorAusencias.TimeOffTest do
                  today: Date.add(first_day, 1)
                )
 
-      assert "la ausencia ya ha empezado" in errors_on(changeset).start_date
+      assert "the time off has already started" in errors_on(changeset).start_date
 
       assert {:ok, _} = TimeOff.reopen_request(ctx.manager_scope, request.id, today: first_day)
     end
@@ -409,7 +409,7 @@ defmodule GestorAusencias.TimeOffTest do
       {:ok, _} = reopen(ctx.manager_scope, request)
 
       assert {:error, changeset} = reopen(ctx.manager_scope, request)
-      assert "esta decisión ya se había deshecho" in errors_on(changeset).status
+      assert "this decision had already been undone" in errors_on(changeset).status
     end
 
     test "neither another manager nor the employee can do it", ctx do

@@ -4,13 +4,16 @@ defmodule GestorAusenciasWeb.CalendarCSV do
   same people, types and statuses the calendar shows (no comments, which
   the calendar doesn't show either).
 
-  Made to open well in Excel in Spanish: `;` between columns (Spanish Excel
-  uses `,` for decimals), a UTF-8 byte order mark so accents show correctly,
-  dates as dd/mm/yyyy and CRLF line endings.
+  Made to open well in Excel in Spain: `;` between columns (Excel uses `,` for
+  decimals there), a UTF-8 byte order mark so accents show correctly, dates as
+  dd/mm/yyyy and CRLF line endings. Excel takes that format from the computer's
+  region, not from its language, so only the words change with the app's language.
 
   Cells that start with `=`, `+`, `-` or `@` get a leading `'`, so a name can't
   run as a spreadsheet formula when the file is opened (CSV injection).
   """
+
+  use Gettext, backend: GestorAusencias.Gettext
 
   import GestorAusenciasWeb.TimeOffComponents,
     only: [month_name: 1, status_label: 1, type_label: 1]
@@ -20,12 +23,13 @@ defmodule GestorAusenciasWeb.CalendarCSV do
 
   @bom "﻿"
 
-  @doc "File name for a month, e.g. `ausencias-2027-02.csv`."
-  def filename(%Date{} = month), do: "ausencias-#{Calendar.strftime(month, "%Y-%m")}.csv"
+  @doc "File name for a month, e.g. `time-off-2027-02.csv`."
+  def filename(%Date{} = month),
+    do: "#{gettext("time-off")}-#{Calendar.strftime(month, "%Y-%m")}.csv"
 
   @doc """
   The CSV for the absences of `month` (requests with their user preloaded),
-  as iodata. `Días laborables` is the whole request; the last column counts
+  as iodata. `Working days` is the whole request; the last column counts
   only its working days inside the month.
   """
   def build(absences, %Date{} = month, holidays \\ WorkingDays.holidays()) do
@@ -33,13 +37,16 @@ defmodule GestorAusenciasWeb.CalendarCSV do
     last = Date.end_of_month(month)
 
     header = [
-      "Persona",
-      "Tipo",
-      "Estado",
-      "Desde",
-      "Hasta",
-      "Días laborables",
-      "Días laborables en #{month_name(month.month)} #{month.year}"
+      gettext("Person"),
+      gettext("Type"),
+      gettext("Status"),
+      gettext("From"),
+      gettext("To"),
+      gettext("Working days"),
+      gettext("Working days in %{month} %{year}",
+        month: month_name(month.month),
+        year: month.year
+      )
     ]
 
     rows =

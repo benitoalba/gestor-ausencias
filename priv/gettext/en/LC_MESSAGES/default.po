@@ -1,0 +1,1034 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/gestor_ausencias_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Attempting to reconnect"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Something went wrong!"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "We can't find the internet"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "close"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{away} of %{total} people"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{days} days to go"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} approved your request for %{dates}."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name} rejected your request for %{dates}."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name}'s request is pending again."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name}'s request was approved."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "%{name}'s request was rejected."
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "1 day"
+msgid_plural "%{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "1 day approved"
+msgid_plural "%{count} days approved"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "1 day pending"
+msgid_plural "%{count} days pending"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "1 working day"
+msgid_plural "%{count} working days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "A token lets you read your requests (and your team's, if you are a manager) from other tools with `GET /api/time_off_requests`. It expires after 90 days and stops working if you change your password."
+msgstr ""
+
+#: lib/gestor_ausencias_web/user_auth.ex
+#, elixir-autogen, elixir-format
+msgid "A valid API token is required"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "API access"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Account confirmed."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Account settings"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Accounts are created by the Human Resources team."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Add a comment for the employee"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "All caught up"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "All types"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Already started"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Also away on those days:"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Approvals"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Approve"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Approved"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Approving..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Awaiting approval"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Away today"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Balance year"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Calendar"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Cancel this request?"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Cancelled"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Change email"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Change your email, your password and your API tokens."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Choose approve or reject."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Comment"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Comment (optional)"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Comment for the employee"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm and log in only this time"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm and remember me"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm it's you"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm new password"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm your account"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "Confirm your new email"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Confirming..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Continue as"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Copy it now: for security, you won't see it again."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Create API token"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Creating..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Days"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Download this month's time off as CSV (Excel)"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Email"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Email address"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Email and password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Email changed."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a log-in link"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Employee"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Example"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Example:"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Export"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "For example: family trip"
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "From"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "Hello, %{email}:"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Hello, %{name}"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "If you didn't ask for this change, ignore this message."
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "If you didn't ask for this email, ignore it."
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "If you weren't expecting this email, ignore it."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "If your email is registered, you will receive a log-in link shortly."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "In development emails aren't sent: you can read them in"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Incorrect email or password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/api/time_off_request_controller.ex
+#, elixir-autogen, elixir-format
+msgid "It doesn't exist or you don't have access"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "January February March April May June July August September October November December"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Latest decisions"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Leavebird, time-off manager"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Light or dark theme"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Live: updates when time off is requested or approved."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in"
+msgstr ""
+
+#: lib/gestor_ausencias_web/user_auth.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to access this page."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to create a token."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in and remember me"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in as"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in only this time"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in to Leavebird"
+msgstr ""
+
+#: lib/gestor_ausencias_web/user_auth.ex
+#, elixir-autogen, elixir-format
+msgid "Log in to access this page."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Log in with email and password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Log out"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Logging in..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "M T W T F S S"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Main"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Manager"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "My requests"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "My time off"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "New password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Next month"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Upcoming time off"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Next two weeks"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "No more time off planned."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Nobody is away today."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Nobody reviews your requests here: ask Human Resources for days off."
+msgstr ""
+
+#: lib/gestor_ausencias_web/user_auth.ex
+#, elixir-autogen, elixir-format
+msgid "Only team managers can see this page."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Only working days count, not weekends or public holidays."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Password updated."
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Pending"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Pending requests"
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Person"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Previous month"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Public holidays:"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Reject"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "Rejected"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Rejecting..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Remember me on this device"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Request cancelled."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent: %{dates}."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Request time off"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Request vacation, approve it and see who is away each day on a calendar that updates live."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Requested on %{date}"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Required to reject the request"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Review your team's requests"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Save password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Saving..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Send request"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Sending..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "Settings"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Starts today"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Starts tomorrow"
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#, elixir-autogen, elixir-format
+msgid "Status"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Summary"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Switch between light and dark theme"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Team calendar"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "The demo doesn't let you change the email or the password."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "The demo doesn't send emails: log in with a password."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "The email is the first name, like *laura@example.com*, and the password for every account is `%{password}`."
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "The link is invalid or has expired."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "The link to change your email is invalid or has expired."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "The public demo doesn't let you change the email or the password, so the accounts keep working for everyone."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "The request goes back to pending"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "This can't be undone: %{reason}."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "This is a demo: choose an account and log in with one click. Laura approves the requests the others send."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "This is a public demo: every day the data goes back to its initial state."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "This request can no longer be cancelled."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "This would leave *1 day* of %{type} in %{year}"
+msgid_plural "This would leave *%{count} days* of %{type} in %{year}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias_web/components/layouts.ex
+#: lib/gestor_ausencias_web/components/layouts/root.html.heex
+#, elixir-autogen, elixir-format
+msgid "Time-off manager"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgid "Tip: if you prefer a password, you can create one in Settings."
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "To"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "To change sensitive account details, log in again."
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "To change your email, open this link:"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "To confirm your account, open this link:"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "To log in to your account, open this link:"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Today"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Today is their last day away"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Today isn't a working day."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Today isn't a working day: %{holiday}."
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Type"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Undo"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Undoing..."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Until %{date}"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Use the form to request your vacation."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/settings.ex
+#, elixir-autogen, elixir-format
+msgid "We have sent a link to the new address to confirm the change."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Weekend or public holiday"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Welcome back!"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Whole team"
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#, elixir-autogen, elixir-format
+msgid "Working days"
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#, elixir-autogen, elixir-format
+msgid "Working days in %{month} %{year}"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/calendar_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Working days off this month"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "You can also type the demo password, `%{password}`."
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/user_session_controller.ex
+#, elixir-autogen, elixir-format
+msgid "You have logged out."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You have no manager yet: your requests will stay pending until Human Resources assigns you one."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You have no time off coming up."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You haven't requested any time off yet"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You haven't reviewed any requests yet."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You manage the team: Human Resources handles your own time off."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "You will have 1 day of %{type} left in %{year}."
+msgid_plural "You will have %{count} days of %{type} left in %{year}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias/accounts/user_notifier.ex
+#, elixir-autogen, elixir-format
+msgid "Your log-in link"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Your own time off"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Your request for %{dates} is pending again: the decision was undone."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Your requests are approved by *%{name}*."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Your team has no pending requests."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/time_off_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Your team's requests are in Approvals."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "Your team's requests waiting for review. The list updates by itself when someone requests time off."
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Your team's time off, all in one place"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "in %{year}"
+msgstr ""
+
+#: lib/gestor_ausencias_web/components/time_off_components.ex
+#, elixir-autogen, elixir-format
+msgid "of %{total} days available"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "or without a password"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "pending request"
+msgid_plural "pending requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias_web/controllers/api/time_off_request_controller.ex
+#, elixir-autogen, elixir-format
+msgid "status must be one of: %{values}"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/approval_live/index.ex
+#, elixir-autogen, elixir-format
+msgid "the decision on %{name}, %{dates}"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "the local mailbox"
+msgstr ""
+
+#: lib/gestor_ausencias_web/calendar_csv.ex
+#, elixir-autogen, elixir-format
+msgid "time-off"
+msgstr ""
+
+#: lib/gestor_ausencias_web/controllers/api/time_off_request_controller.ex
+#, elixir-autogen, elixir-format
+msgid "year must be a year, for example 2027"
+msgstr ""
+
+#: lib/gestor_ausencias_web/live/user_live/confirmation.ex
+#, elixir-autogen, elixir-format
+msgctxt "button"
+msgid "Log in"
+msgstr ""

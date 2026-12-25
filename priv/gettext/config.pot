@@ -1,0 +1,42 @@
+## The names in config/config.exs: absence types and public holidays.
+##
+## `mix gettext.extract` can't see them, so add new ones here by hand and run
+## `mix gettext.merge priv/gettext`.
+msgid ""
+msgstr ""
+
+msgid "Vacation"
+msgstr ""
+
+msgid "Personal leave"
+msgstr ""
+
+msgid "New Year's Day"
+msgstr ""
+
+msgid "Epiphany"
+msgstr ""
+
+msgid "Good Friday"
+msgstr ""
+
+msgid "Labour Day"
+msgstr ""
+
+msgid "Assumption of Mary"
+msgstr ""
+
+msgid "National Day of Spain"
+msgstr ""
+
+msgid "All Saints' Day"
+msgstr ""
+
+msgid "Constitution Day"
+msgstr ""
+
+msgid "Immaculate Conception"
+msgstr ""
+
+msgid "Christmas Day"
+msgstr ""

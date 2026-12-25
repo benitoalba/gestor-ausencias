@@ -1,6 +1,6 @@
 defmodule GestorAusenciasWeb.ApprovalLive.Index do
   @moduledoc """
-  "Aprobaciones": a manager's pending requests, with who else in the team
+  "Approvals": a manager's pending requests, with who else in the team
   is off on the same days, and their latest decisions, which can be undone.
   Managers only.
   """
@@ -17,18 +17,19 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:approvals}>
       <div>
-        <h1 class="text-2xl font-semibold tracking-tight">Aprobaciones</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{gettext("Approvals")}</h1>
         <p class="mt-1 text-sm text-base-content/65">
-          Solicitudes de tu equipo pendientes de revisar.
-          Se actualiza sola cuando alguien pide una ausencia.
+          {gettext(
+            "Your team's requests waiting for review. The list updates by itself when someone requests time off."
+          )}
         </p>
       </div>
 
       <section class="mt-6" aria-labelledby="pending-title">
-        <h2 id="pending-title" class="sr-only">Pendientes</h2>
+        <h2 id="pending-title" class="sr-only">{gettext("Pending requests")}</h2>
         <p class="mb-3 text-sm font-medium text-base-content/70">
           <span id="pending-count">{@pending_count}</span>
-          {if @pending_count == 1, do: "solicitud pendiente", else: "solicitudes pendientes"}
+          {ngettext("pending request", "pending requests", @pending_count)}
         </p>
 
         <ul id="pending" phx-update="stream" class="space-y-4">
@@ -36,8 +37,8 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
             id="pending-empty"
             class="hidden only:block rounded-box border border-base-300 bg-base-100 shadow-sm"
           >
-            <.empty_state icon="hero-check-circle" title="Todo al día">
-              No hay solicitudes pendientes en tu equipo.
+            <.empty_state icon="hero-check-circle" title={gettext("All caught up")}>
+              {gettext("Your team has no pending requests.")}
             </.empty_state>
           </li>
           <li
@@ -51,7 +52,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                 <div>
                   <p class="font-medium">{User.display_name(item.request.user)}</p>
                   <p class="text-sm text-base-content/65">
-                    Pedida el {format_datetime(item.request.inserted_at)}
+                    {gettext("Requested on %{date}", date: format_datetime(item.request.inserted_at))}
                   </p>
                 </div>
               </div>
@@ -79,7 +80,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
               <div class="flex gap-2 text-sm text-amber-900 dark:text-amber-200">
                 <.icon name="hero-exclamation-triangle" class="mt-0.5 size-4 shrink-0" />
                 <div>
-                  <p class="font-medium">También ausentes esos días:</p>
+                  <p class="font-medium">{gettext("Also away on those days:")}</p>
                   <ul class="mt-1 space-y-0.5">
                     <li :for={other <- item.overlaps}>
                       {User.display_name(other.user)} · {format_range(
@@ -113,15 +114,21 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                   type="textarea"
                   phx-debounce="300"
                   rows="2"
-                  label="Comentario para el empleado"
-                  placeholder="Obligatorio si la rechazas"
+                  label={gettext("Comment for the employee")}
+                  placeholder={gettext("Required to reject the request")}
                 />
               </div>
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <p id={"#{dom_id}-balance"} class="text-sm text-base-content/70">
-                  {if item.balance.available == 1, do: "Le quedaría", else: "Le quedarían"}
-                  <span class="font-medium text-base-content">{days_label(item.balance.available)}</span>
-                  de {String.downcase(type_label(item.request.type))} en {item.balance.year}
+                  <.rich_text text={
+                    ngettext(
+                      "This would leave *1 day* of %{type} in %{year}",
+                      "This would leave *%{count} days* of %{type} in %{year}",
+                      item.balance.available,
+                      type: type_in_sentence(item.request.type),
+                      year: item.balance.year
+                    )
+                  } />
                 </p>
                 <div class="flex w-full gap-2 sm:ml-auto sm:w-auto">
                   <button
@@ -131,10 +138,10 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                     phx-click="comment"
                     phx-value-id={item.request.id}
                     class="btn btn-ghost text-base-content/70"
-                    title="Añadir un comentario para el empleado"
+                    title={gettext("Add a comment for the employee")}
                   >
                     <.icon name="hero-chat-bubble-left-ellipsis" class="size-4" />
-                    <span class="sr-only sm:not-sr-only">Comentar</span>
+                    <span class="sr-only sm:not-sr-only">{gettext("Comment")}</span>
                   </button>
                   <button
                     type="submit"
@@ -142,9 +149,9 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                     value="rejected"
                     id={"#{dom_id}-reject"}
                     class="btn flex-1 border-current bg-transparent text-rose-700 shadow-none hover:bg-rose-50 sm:flex-none dark:text-rose-400 dark:hover:bg-rose-400/10"
-                    phx-disable-with="Rechazando..."
+                    phx-disable-with={gettext("Rejecting...")}
                   >
-                    <.icon name="hero-x-mark" class="size-4" /> Rechazar
+                    <.icon name="hero-x-mark" class="size-4 max-[23rem]:hidden" /> {gettext("Reject")}
                   </button>
                   <button
                     type="submit"
@@ -152,9 +159,9 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                     value="approved"
                     id={"#{dom_id}-approve"}
                     class="btn btn-primary flex-1 sm:flex-none"
-                    phx-disable-with="Aprobando..."
+                    phx-disable-with={gettext("Approving...")}
                   >
-                    <.icon name="hero-check" class="size-4" /> Aprobar
+                    <.icon name="hero-check" class="size-4 max-[23rem]:hidden" /> {gettext("Approve")}
                   </button>
                 </div>
               </div>
@@ -164,14 +171,14 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
       </section>
 
       <section class="mt-10" aria-labelledby="recent-title">
-        <h2 id="recent-title" class="text-base font-semibold">Últimas decisiones</h2>
+        <h2 id="recent-title" class="text-base font-semibold">{gettext("Latest decisions")}</h2>
         <div class="mt-3 overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm">
           <ul id="recent" phx-update="stream" class="-mb-px divide-y divide-base-300">
             <li
               id="recent-empty"
               class="hidden only:block px-6 py-8 text-center text-sm text-base-content/65"
             >
-              Todavía no has revisado ninguna solicitud.
+              {gettext("You haven't reviewed any requests yet.")}
             </li>
             <li
               :for={{dom_id, request} <- @streams.recent}
@@ -189,15 +196,15 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
                 id={"#{dom_id}-undo"}
                 phx-click="reopen"
                 phx-value-id={request.id}
-                phx-disable-with="Deshaciendo..."
+                phx-disable-with={gettext("Undoing...")}
                 class="btn btn-ghost btn-sm text-base-content/70 sm:order-1 sm:ml-auto"
-                title="La solicitud vuelve a estar pendiente"
+                title={gettext("The request goes back to pending")}
               >
-                <.icon name="hero-arrow-uturn-left" class="size-4" /> Deshacer
+                <.icon name="hero-arrow-uturn-left" class="size-4" /> {gettext("Undo")}
                 <span class="sr-only">
-                  la decisión sobre {User.display_name(request.user)}, {format_range(
-                    request.start_date,
-                    request.end_date
+                  {gettext("the decision on %{name}, %{dates}",
+                    name: User.display_name(request.user),
+                    dates: format_range(request.start_date, request.end_date)
                   )}
                 </span>
               </button>
@@ -256,7 +263,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
 
     {:ok,
      socket
-     |> assign(:page_title, "Aprobaciones")
+     |> assign(:page_title, gettext("Approvals"))
      |> assign(:holidays, WorkingDays.holidays())
      |> assign(:drafts, %{})
      |> load()}
@@ -285,12 +292,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
 
     case TimeOff.review_request(socket.assigns.current_scope, id, decision, attrs) do
       {:ok, request} ->
-        verb = if decision == :approved, do: "aprobada", else: "rechazada"
-
-        {:noreply,
-         socket
-         |> put_toast(:info, "Solicitud de #{User.display_name(request.user)} #{verb}.")
-         |> load()}
+        {:noreply, socket |> put_toast(:info, reviewed_message(request)) |> load()}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, socket |> put_toast(:error, error_message(changeset)) |> load()}
@@ -298,7 +300,7 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
   end
 
   def handle_event("review", _params, socket) do
-    {:noreply, put_toast(socket, :error, "Elige aprobar o rechazar.")}
+    {:noreply, put_toast(socket, :error, gettext("Choose approve or reject."))}
   end
 
   # The list may be old: another tab may have undone it, or the employee may have
@@ -308,10 +310,14 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
       case TimeOff.reopen_request(socket.assigns.current_scope, id) do
         {:ok, request} ->
           name = User.display_name(request.user)
-          put_toast(socket, :info, "La solicitud de #{name} vuelve a estar pendiente.")
+          put_toast(socket, :info, gettext("%{name}'s request is pending again.", name: name))
 
         {:error, %Ecto.Changeset{} = changeset} ->
-          put_toast(socket, :error, "No se puede deshacer: #{error_text(changeset)}.")
+          put_toast(
+            socket,
+            :error,
+            gettext("This can't be undone: %{reason}.", reason: error_text(changeset))
+          )
       end
 
     {:noreply, load(socket)}
@@ -362,7 +368,13 @@ defmodule GestorAusenciasWeb.ApprovalLive.Index do
     |> stream(:recent, TimeOff.list_recent_reviews(scope), reset: true)
   end
 
-  # "Indica el motivo del rechazo." / "Esta solicitud ya no está pendiente."
+  defp reviewed_message(%{status: :approved, user: user}),
+    do: gettext("%{name}'s request was approved.", name: User.display_name(user))
+
+  defp reviewed_message(%{status: :rejected, user: user}),
+    do: gettext("%{name}'s request was rejected.", name: User.display_name(user))
+
+  # "Give a reason for the rejection." / "This request is no longer pending."
   defp error_message(changeset) do
     {first, rest} = changeset |> error_text() |> String.split_at(1)
     String.upcase(first) <> rest <> "."

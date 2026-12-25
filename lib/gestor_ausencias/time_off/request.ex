@@ -7,6 +7,7 @@ defmodule GestorAusencias.TimeOff.Request do
   approved or rejected request back to `:pending`.
   """
   use Ecto.Schema
+  use Gettext, backend: GestorAusencias.Gettext
   import Ecto.Changeset
 
   alias GestorAusencias.Accounts.User
@@ -62,15 +63,26 @@ defmodule GestorAusencias.TimeOff.Request do
     |> validate_same_year()
     |> put_working_days(holidays)
     |> validate_max_consecutive_days()
-    |> validate_no_overlap(active_requests, "se solapa con tu solicitud del %{from} al %{to}")
-    |> validate_balance(active_requests, "solo te")
+    |> validate_no_overlap(
+      active_requests,
+      dgettext_noop("errors", "overlaps with your request from %{from} to %{to}")
+    )
+    |> validate_balance(
+      active_requests,
+      dngettext_noop(
+        "errors",
+        "you only have 1 day of %{type} left in %{year}, and this request takes %{days}",
+        "you only have %{count} days of %{type} left in %{year}, and this request takes %{days}"
+      )
+    )
     |> check_constraint(:end_date,
       name: :end_date_not_before_start_date,
-      message: "debe ser igual o posterior a la fecha de inicio"
+      message: dgettext_noop("errors", "must be on or after the start date")
     )
     |> exclusion_constraint(:start_date,
       name: :time_off_requests_no_overlap,
-      message: "se solapa con otra solicitud tuya pendiente o aprobada"
+      message:
+        dgettext_noop("errors", "overlaps with another pending or approved request of yours")
     )
   end
 
@@ -91,7 +103,9 @@ defmodule GestorAusencias.TimeOff.Request do
   end
 
   defp validate_rejection_reason(changeset, :rejected) do
-    validate_required(changeset, [:manager_comment], message: "indica el motivo del rechazo")
+    validate_required(changeset, [:manager_comment],
+      message: dgettext_noop("errors", "give a reason for the rejection")
+    )
   end
 
   defp validate_rejection_reason(changeset, :approved), do: changeset
@@ -129,14 +143,23 @@ defmodule GestorAusencias.TimeOff.Request do
        do: changeset
 
   defp validate_decided(changeset, _request) do
-    add_error(changeset, :status, "esta decisión ya se había deshecho")
+    add_error(
+      changeset,
+      :status,
+      dgettext_noop("errors", "this decision had already been undone")
+    )
   end
 
   defp validate_not_started(%{valid?: false} = changeset, _request, _today), do: changeset
 
   defp validate_not_started(changeset, request, today) do
     if started?(request, today),
-      do: add_error(changeset, :start_date, "la ausencia ya ha empezado"),
+      do:
+        add_error(
+          changeset,
+          :start_date,
+          dgettext_noop("errors", "the time off has already started")
+        ),
       else: changeset
   end
 
@@ -144,9 +167,16 @@ defmodule GestorAusencias.TimeOff.Request do
     changeset
     |> validate_no_overlap(
       active_requests,
-      "la persona ya tiene otra solicitud del %{from} al %{to}"
+      dgettext_noop("errors", "this person already has another request from %{from} to %{to}")
     )
-    |> validate_balance(active_requests, "a la persona solo le")
+    |> validate_balance(
+      active_requests,
+      dngettext_noop(
+        "errors",
+        "this person only has 1 day of %{type} left in %{year}, and this request takes %{days}",
+        "this person only has %{count} days of %{type} left in %{year}, and this request takes %{days}"
+      )
+    )
   end
 
   defp validate_days_still_free(changeset, _request, _active_requests), do: changeset
@@ -168,7 +198,7 @@ defmodule GestorAusencias.TimeOff.Request do
   defp validate_not_in_past(changeset, today) do
     validate_change(changeset, :start_date, fn :start_date, start_date ->
       if Date.before?(start_date, today),
-        do: [start_date: "no puede ser una fecha pasada"],
+        do: [start_date: dgettext_noop("errors", "can't be in the past")],
         else: []
     end)
   end
@@ -178,7 +208,10 @@ defmodule GestorAusencias.TimeOff.Request do
     validate_change(changeset, :start_date, fn :start_date, %Date{year: year} ->
       if year in WorkingDays.years(holidays) or changeset.errors[:start_date],
         do: [],
-        else: [start_date: {"todavía no se pueden pedir ausencias para %{year}", year: year}]
+        else: [
+          start_date:
+            {dgettext_noop("errors", "time off for %{year} can't be requested yet"), year: year}
+        ]
     end)
   end
 
@@ -186,7 +219,11 @@ defmodule GestorAusencias.TimeOff.Request do
     with %Date{} = start_date <- get_field(changeset, :start_date),
          %Date{} = end_date <- get_field(changeset, :end_date),
          true <- Date.before?(end_date, start_date) do
-      add_error(changeset, :end_date, "debe ser igual o posterior a la fecha de inicio")
+      add_error(
+        changeset,
+        :end_date,
+        dgettext_noop("errors", "must be on or after the start date")
+      )
     else
       _ -> changeset
     end
@@ -201,7 +238,7 @@ defmodule GestorAusencias.TimeOff.Request do
       add_error(
         changeset,
         :end_date,
-        "debe ser del mismo año: divide la ausencia en dos solicitudes"
+        dgettext_noop("errors", "must be in the same year: split the time off into two requests")
       )
     else
       _ -> changeset
@@ -222,7 +259,12 @@ defmodule GestorAusencias.TimeOff.Request do
     changeset = put_change(changeset, :working_days, days)
 
     if days == 0,
-      do: add_error(changeset, :end_date, "el periodo no incluye ningún día laborable"),
+      do:
+        add_error(
+          changeset,
+          :end_date,
+          dgettext_noop("errors", "the dates don't include any working days")
+        ),
       else: changeset
   end
 
@@ -237,7 +279,10 @@ defmodule GestorAusencias.TimeOff.Request do
       add_error(
         changeset,
         :end_date,
-        "%{type} admite como máximo %{max} días laborables seguidos (esta solicitud ocupa %{days})",
+        dgettext_noop(
+          "errors",
+          "%{type} allows at most %{max} working days in a row (this request takes %{days})"
+        ),
         type: AbsenceType.label(type),
         max: max,
         days: days
@@ -264,28 +309,32 @@ defmodule GestorAusencias.TimeOff.Request do
 
       existing ->
         add_error(changeset, :start_date, message,
-          from: Calendar.strftime(existing.start_date, "%d/%m/%Y"),
-          to: Calendar.strftime(existing.end_date, "%d/%m/%Y")
+          from: format_date(existing.start_date),
+          to: format_date(existing.end_date)
         )
     end
   end
 
-  defp validate_balance(%{valid?: false} = changeset, _active_requests, _who), do: changeset
+  # "1 Feb 2027" in English, "01/02/2027" in Spanish.
+  defp format_date(date), do: Calendar.strftime(date, dgettext("errors", "%-d %b %Y"))
 
-  defp validate_balance(changeset, active_requests, who) do
+  # The message for one day left and the one for several.
+  defp validate_balance(%{valid?: false} = changeset, _active_requests, _messages),
+    do: changeset
+
+  defp validate_balance(changeset, active_requests, {one, several}) do
     type = get_field(changeset, :type)
     year = get_field(changeset, :start_date).year
     days = get_field(changeset, :working_days)
     %Balance{available: available} = Balance.compute(type, year, active_requests)
 
     if days > available do
-      left = if available == 1, do: "queda 1 día", else: "quedan %{available} días"
-
       add_error(
         changeset,
         :end_date,
-        "#{who} #{left} de %{type} en %{year} y esta solicitud ocupa %{days}",
-        available: max(available, 0),
+        one,
+        plural: several,
+        count: max(available, 0),
         type: String.downcase(AbsenceType.label(type)),
         year: year,
         days: days
@@ -298,6 +347,6 @@ defmodule GestorAusencias.TimeOff.Request do
   defp validate_still_pending(changeset, %__MODULE__{status: :pending}), do: changeset
 
   defp validate_still_pending(changeset, _request) do
-    add_error(changeset, :status, "esta solicitud ya no está pendiente")
+    add_error(changeset, :status, dgettext_noop("errors", "this request is no longer pending"))
   end
 end

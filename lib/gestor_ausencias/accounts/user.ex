@@ -1,5 +1,6 @@
 defmodule GestorAusencias.Accounts.User do
   use Ecto.Schema
+  use Gettext, backend: GestorAusencias.Gettext
   import Ecto.Changeset
 
   schema "users" do
@@ -62,7 +63,7 @@ defmodule GestorAusencias.Accounts.User do
       changeset
       |> validate_required([:email])
       |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-        message: "debe contener una @ y ningún espacio"
+        message: dgettext_noop("errors", "must have the @ sign and no spaces")
       )
       |> validate_length(:email, max: 160)
 
@@ -78,7 +79,7 @@ defmodule GestorAusencias.Accounts.User do
 
   defp validate_email_changed(changeset) do
     if get_field(changeset, :email) && get_change(changeset, :email) == nil do
-      add_error(changeset, :email, "no ha cambiado")
+      add_error(changeset, :email, dgettext_noop("errors", "did not change"))
     else
       changeset
     end
@@ -102,7 +103,9 @@ defmodule GestorAusencias.Accounts.User do
   def password_changeset(user, attrs, opts \\ []) do
     user
     |> cast(attrs, [:password])
-    |> validate_confirmation(:password, message: "no coincide con la contraseña")
+    |> validate_confirmation(:password,
+      message: dgettext_noop("errors", "does not match password")
+    )
     |> validate_password(opts)
   end
 

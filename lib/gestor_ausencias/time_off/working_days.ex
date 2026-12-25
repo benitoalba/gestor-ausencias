@@ -8,13 +8,16 @@ defmodule GestorAusencias.TimeOff.WorkingDays do
   """
 
   @doc """
-  Holidays from the configuration, as a map of `Date => name`.
+  Holidays from the configuration, as a map of `Date => name`, with the names in
+  the current language.
   """
   def holidays do
     :gestor_ausencias
     |> Application.fetch_env!(GestorAusencias.TimeOff)
     |> Keyword.fetch!(:holidays)
-    |> Map.new()
+    |> Map.new(fn {date, name} ->
+      {date, Gettext.dgettext(GestorAusencias.Gettext, "config", name)}
+    end)
   end
 
   @doc "The years that have holidays configured, in order."
@@ -36,7 +39,7 @@ defmodule GestorAusencias.TimeOff.WorkingDays do
   @doc """
   Number of working days between `first` and `last`, both included.
 
-      iex> WorkingDays.count(~D[2027-03-22], ~D[2027-03-28], %{~D[2027-03-26] => "Viernes Santo"})
+      iex> WorkingDays.count(~D[2027-03-22], ~D[2027-03-28], %{~D[2027-03-26] => "Good Friday"})
       4
 
   Returns 0 when `last` is before `first`.

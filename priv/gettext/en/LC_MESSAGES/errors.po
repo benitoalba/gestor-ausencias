@@ -52,48 +52,48 @@ msgstr ""
 ## From Ecto.Changeset.validate_length/3
 msgid "should have %{count} item(s)"
 msgid_plural "should have %{count} item(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should have %{count} item"
+msgstr[1] "should have %{count} items"
 
 msgid "should be %{count} character(s)"
 msgid_plural "should be %{count} character(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should be %{count} character"
+msgstr[1] "should be %{count} characters"
 
 msgid "should be %{count} byte(s)"
 msgid_plural "should be %{count} byte(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should be %{count} byte"
+msgstr[1] "should be %{count} bytes"
 
 msgid "should have at least %{count} item(s)"
 msgid_plural "should have at least %{count} item(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should have at least %{count} item"
+msgstr[1] "should have at least %{count} items"
 
 msgid "should be at least %{count} character(s)"
 msgid_plural "should be at least %{count} character(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should be at least %{count} character"
+msgstr[1] "should be at least %{count} characters"
 
 msgid "should be at least %{count} byte(s)"
 msgid_plural "should be at least %{count} byte(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should be at least %{count} byte"
+msgstr[1] "should be at least %{count} bytes"
 
 msgid "should have at most %{count} item(s)"
 msgid_plural "should have at most %{count} item(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should have at most %{count} item"
+msgstr[1] "should have at most %{count} items"
 
 msgid "should be at most %{count} character(s)"
 msgid_plural "should be at most %{count} character(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should be at most %{count} character"
+msgstr[1] "should be at most %{count} characters"
 
 msgid "should be at most %{count} byte(s)"
 msgid_plural "should be at most %{count} byte(s)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "should be at most %{count} byte"
+msgstr[1] "should be at most %{count} bytes"
 
 ## From Ecto.Changeset.validate_number/3
 msgid "must be less than %{number}"
@@ -110,3 +110,102 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "%-d %b %Y"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "%{type} allows at most %{max} working days in a row (this request takes %{days})"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "can't be in the past"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "did not change"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "does not match password"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "give a reason for the rejection"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "must be in the same year: split the time off into two requests"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "must be on or after the start date"
+msgstr ""
+
+#: lib/gestor_ausencias/accounts/user.ex
+#, elixir-autogen, elixir-format
+msgid "must have the @ sign and no spaces"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "overlaps with another pending or approved request of yours"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "overlaps with your request from %{from} to %{to}"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "the dates don't include any working days"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "the time off has already started"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this decision had already been undone"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this person already has another request from %{from} to %{to}"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this person only has 1 day of %{type} left in %{year}, and this request takes %{days}"
+msgid_plural "this person only has %{count} days of %{type} left in %{year}, and this request takes %{days}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "this request is no longer pending"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "time off for %{year} can't be requested yet"
+msgstr ""
+
+#: lib/gestor_ausencias/time_off/request.ex
+#, elixir-autogen, elixir-format
+msgid "you only have 1 day of %{type} left in %{year}, and this request takes %{days}"
+msgid_plural "you only have %{count} days of %{type} left in %{year}, and this request takes %{days}"
+msgstr[0] ""
+msgstr[1] ""

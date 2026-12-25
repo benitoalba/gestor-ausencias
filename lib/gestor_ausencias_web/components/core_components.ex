@@ -27,7 +27,7 @@ defmodule GestorAusenciasWeb.CoreComponents do
 
   """
   use Phoenix.Component
-  use Gettext, backend: GestorAusenciasWeb.Gettext
+  use Gettext, backend: GestorAusencias.Gettext
 
   alias Phoenix.LiveView.JS
 
@@ -489,10 +489,14 @@ defmodule GestorAusenciasWeb.CoreComponents do
     # dynamically, so we need to translate them by calling Gettext
     # with our gettext backend as first argument. Translations are
     # available in the errors.po file (as we use the "errors" domain).
+    #
+    # Ecto uses one text for one and for many ("%{count} character(s)"). The app's own
+    # messages have two, with the second one in `:plural`.
     if count = opts[:count] do
-      Gettext.dngettext(GestorAusenciasWeb.Gettext, "errors", msg, msg, count, opts)
+      plural = opts[:plural] || msg
+      Gettext.dngettext(GestorAusencias.Gettext, "errors", msg, plural, count, opts)
     else
-      Gettext.dgettext(GestorAusenciasWeb.Gettext, "errors", msg, opts)
+      Gettext.dgettext(GestorAusencias.Gettext, "errors", msg, opts)
     end
   end
 

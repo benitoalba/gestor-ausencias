@@ -11,7 +11,9 @@ defmodule GestorAusencias.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      # Without line numbers, only a changed text changes the translation files.
+      gettext: [write_reference_line_numbers: false]
     ]
   end
 

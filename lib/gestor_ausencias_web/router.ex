@@ -1,11 +1,13 @@
 defmodule GestorAusenciasWeb.Router do
   use GestorAusenciasWeb, :router
 
+  import GestorAusenciasWeb.Locale, only: [fetch_locale: 2, fetch_api_locale: 2]
   import GestorAusenciasWeb.UserAuth
 
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
+    plug :fetch_locale
     plug :fetch_live_flash
     plug :put_root_layout, html: {GestorAusenciasWeb.Layouts, :root}
     plug :protect_from_forgery
@@ -15,16 +17,18 @@ defmodule GestorAusenciasWeb.Router do
 
   pipeline :api do
     plug :accepts, ["json"]
+    plug :fetch_api_locale
   end
 
   scope "/", GestorAusenciasWeb do
     pipe_through :browser
 
     get "/", PageController, :home
+    put "/locale/:locale", LocaleController, :update
   end
 
   # Read-only JSON API. Authenticated with `Authorization: Bearer <token>`
-  # (tokens are created in Ajustes), not with the browser session.
+  # (tokens are created in the account settings), not with the browser session.
   scope "/api", GestorAusenciasWeb.API do
     pipe_through [:api, :require_api_user]
 
@@ -55,7 +59,7 @@ defmodule GestorAusenciasWeb.Router do
     pipe_through [:browser, :require_authenticated_user]
 
     live_session :require_authenticated_user,
-      on_mount: [{GestorAusenciasWeb.UserAuth, :require_authenticated}] do
+      on_mount: [GestorAusenciasWeb.Locale, {GestorAusenciasWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
 
@@ -73,7 +77,7 @@ defmodule GestorAusenciasWeb.Router do
     pipe_through [:browser]
 
     live_session :current_user,
-      on_mount: [{GestorAusenciasWeb.UserAuth, :mount_current_scope}] do
+      on_mount: [GestorAusenciasWeb.Locale, {GestorAusenciasWeb.UserAuth, :mount_current_scope}] do
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
     end

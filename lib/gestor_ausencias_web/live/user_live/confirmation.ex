@@ -2,6 +2,7 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
   use GestorAusenciasWeb, :live_view
 
   alias GestorAusencias.Accounts
+  alias GestorAusencias.Accounts.User
 
   @impl true
   def render(assigns) do
@@ -9,7 +10,7 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <div class="mx-auto max-w-sm">
         <div class="text-center">
-          <.header>Hola, {GestorAusencias.Accounts.User.display_name(@user)}</.header>
+          <.header>{gettext("Hello, %{name}", name: User.display_name(@user))}</.header>
         </div>
 
         <.form
@@ -25,13 +26,16 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
           <.button
             name={@form[:remember_me].name}
             value="true"
-            phx-disable-with="Confirmando..."
+            phx-disable-with={gettext("Confirming...")}
             class="btn btn-primary w-full"
           >
-            Confirmar y recordarme
+            {gettext("Confirm and remember me")}
           </.button>
-          <.button phx-disable-with="Confirmando..." class="btn btn-accent btn-soft w-full mt-2">
-            Confirmar y entrar solo esta vez
+          <.button
+            phx-disable-with={gettext("Confirming...")}
+            class="btn btn-accent btn-soft w-full mt-2"
+          >
+            {gettext("Confirm and log in only this time")}
           </.button>
         </.form>
 
@@ -46,26 +50,29 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
         >
           <input type="hidden" name={@form[:token].name} value={@form[:token].value} />
           <%= if @current_scope do %>
-            <.button phx-disable-with="Entrando..." class="btn btn-primary w-full">
-              Entrar
+            <.button phx-disable-with={gettext("Logging in...")} class="btn btn-primary w-full">
+              {pgettext("button", "Log in")}
             </.button>
           <% else %>
             <.button
               name={@form[:remember_me].name}
               value="true"
-              phx-disable-with="Entrando..."
+              phx-disable-with={gettext("Logging in...")}
               class="btn btn-primary w-full"
             >
-              Recordarme en este dispositivo
+              {gettext("Remember me on this device")}
             </.button>
-            <.button phx-disable-with="Entrando..." class="btn btn-accent btn-soft w-full mt-2">
-              Entrar solo esta vez
+            <.button
+              phx-disable-with={gettext("Logging in...")}
+              class="btn btn-accent btn-soft w-full mt-2"
+            >
+              {gettext("Log in only this time")}
             </.button>
           <% end %>
         </.form>
 
         <p :if={!@user.confirmed_at} class="alert alert-outline mt-8">
-          Consejo: si prefieres usar contraseña, puedes crearla en Ajustes.
+          {gettext("Tip: if you prefer a password, you can create one in Settings.")}
         </p>
       </div>
     </Layouts.app>
@@ -82,7 +89,7 @@ defmodule GestorAusenciasWeb.UserLive.Confirmation do
     else
       {:ok,
        socket
-       |> put_toast(:error, "El enlace no es válido o ha caducado.")
+       |> put_toast(:error, gettext("The link is invalid or has expired."))
        |> push_navigate(to: ~p"/users/log-in")}
     end
   end

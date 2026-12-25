@@ -1,6 +1,6 @@
 defmodule GestorAusenciasWeb.CalendarLive.Index do
   @moduledoc """
-  "Cuadrante del equipo": a month grid with one row per team member and
+  "Team calendar": a month grid with one row per team member and
   one column per day. Approved absences are solid bars, pending ones striped.
   Under it, who is away today and in the next two weeks.
 
@@ -16,7 +16,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
   alias GestorAusencias.TimeOff.{AbsenceType, Request, WorkingDays}
   alias GestorAusenciasWeb.CalendarParams
 
-  # How far ahead "Próximas ausencias" looks.
+  # How far ahead "Next two weeks" looks.
   @upcoming_days 14
 
   @impl true
@@ -25,13 +25,13 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:calendar} width={:wide}>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight">Cuadrante del equipo</h1>
+          <h1 class="text-2xl font-semibold tracking-tight">{gettext("Team calendar")}</h1>
           <p class="mt-1 flex items-center gap-2 text-sm text-base-content/65">
             <span class="relative flex size-2">
               <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
               <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
             </span>
-            En directo: se actualiza cuando se pide o aprueba una ausencia.
+            {gettext("Live: updates when time off is requested or approved.")}
           </p>
         </div>
 
@@ -45,16 +45,18 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
             <.input
               field={@filter_form[:empleado]}
               type="select"
-              label="Persona"
-              options={[{"Todo el equipo", ""} | Enum.map(@team, &{User.display_name(&1), &1.id})]}
+              label={gettext("Person")}
+              options={[
+                {gettext("Whole team"), ""} | Enum.map(@team, &{User.display_name(&1), &1.id})
+              ]}
             />
           </div>
           <div class="min-w-0 sm:w-44">
             <.input
               field={@filter_form[:tipo]}
               type="select"
-              label="Tipo"
-              options={[{"Todos los tipos", ""} | @type_options]}
+              label={gettext("Type")}
+              options={[{gettext("All types"), ""} | @type_options]}
             />
           </div>
         </.form>
@@ -69,37 +71,37 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
             id="export-csv"
             href={~p"/cuadrante/exportar?#{CalendarParams.query(@month, @filters)}"}
             class="btn btn-sm"
-            title="Descargar las ausencias de este mes en CSV (Excel)"
+            title={gettext("Download this month's time off as CSV (Excel)")}
           >
             <.icon name="hero-arrow-down-tray" class="size-4" />
-            <span class="hidden sm:inline">Exportar</span>
-            <span class="sr-only sm:hidden">Exportar</span>
+            <span class="hidden sm:inline">{gettext("Export")}</span>
+            <span class="sr-only sm:hidden">{gettext("Export")}</span>
           </.link>
           <div class="flex items-center gap-1">
             <.link
               id="prev-month"
               patch={calendar_path(@month |> Date.shift(month: -1), @filters)}
               class="btn btn-ghost btn-sm btn-square"
-              title="Mes anterior"
+              title={gettext("Previous month")}
             >
               <.icon name="hero-chevron-left" class="size-5" />
-              <span class="sr-only">Mes anterior</span>
+              <span class="sr-only">{gettext("Previous month")}</span>
             </.link>
             <.link
               id="this-month"
               patch={calendar_path(Date.beginning_of_month(@today), @filters)}
               class="btn btn-ghost btn-sm"
             >
-              Hoy
+              {gettext("Today")}
             </.link>
             <.link
               id="next-month"
               patch={calendar_path(@month |> Date.shift(month: 1), @filters)}
               class="btn btn-ghost btn-sm btn-square"
-              title="Mes siguiente"
+              title={gettext("Next month")}
             >
               <.icon name="hero-chevron-right" class="size-5" />
-              <span class="sr-only">Mes siguiente</span>
+              <span class="sr-only">{gettext("Next month")}</span>
             </.link>
           </div>
         </div>
@@ -118,7 +120,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
                 scope="col"
                 class="sticky left-0 z-10 border-b border-base-300 bg-base-100 px-3 py-2 text-left text-sm font-medium sm:min-w-40 sm:px-4"
               >
-                <span class="sr-only sm:not-sr-only">Persona</span>
+                <span class="sr-only sm:not-sr-only">{gettext("Person")}</span>
               </th>
               <th
                 :for={day <- @days}
@@ -142,9 +144,9 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
               <th
                 scope="col"
                 class="border-b border-base-300 px-3 py-2 text-right font-medium text-base-content/65"
-                title="Días laborables de ausencia este mes"
+                title={gettext("Working days off this month")}
               >
-                Días
+                {gettext("Days")}
               </th>
             </tr>
           </thead>
@@ -200,38 +202,45 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
           <span class={["size-3 rounded-sm", type_color(type)]}></span> {label}
         </span>
         <span class="flex items-center gap-1.5">
-          <span class="pending-stripes size-3 rounded-sm bg-slate-500"></span> Pendiente de aprobar
+          <span class="pending-stripes size-3 rounded-sm bg-slate-500"></span> {gettext(
+            "Awaiting approval"
+          )}
         </span>
         <span class="flex items-center gap-1.5">
           <span class="size-3 rounded-sm border border-base-300 bg-base-200"></span>
-          Fin de semana o festivo
+          {gettext("Weekend or public holiday")}
         </span>
       </div>
 
       <p :if={@month_holidays != []} id="month-holidays" class="mt-3 text-xs text-base-content/65">
-        Festivos:
+        {gettext("Public holidays:")}
         <span :for={{date, name} <- @month_holidays} class="mr-3">
-          {date.day} {String.slice(month_name(date.month), 0, 3)} · {name}
+          {format_day(date)} · {name}
         </span>
       </p>
 
       <%!-- Few people are away on one day, so that card is the narrow one. --%>
       <div class="mt-8 grid items-start gap-4 lg:grid-cols-3">
-        <.summary_card id="away-today" title="Hoy fuera">
+        <.summary_card id="away-today" title={gettext("Away today")}>
           <:note :if={WorkingDays.working_day?(@today, @holidays)}>
-            {@away_today |> Enum.uniq_by(& &1.user_id) |> length()} de {length(@team)} personas
+            {gettext("%{away} of %{total} people",
+              away: @away_today |> Enum.uniq_by(& &1.user_id) |> length(),
+              total: length(@team)
+            )}
           </:note>
           <p
             :if={!WorkingDays.working_day?(@today, @holidays)}
             class="mt-2 text-sm text-base-content/65"
           >
-            Hoy no es laborable{if @holidays[@today], do: ": #{@holidays[@today]}"}.
+            {if @holidays[@today],
+              do: gettext("Today isn't a working day: %{holiday}.", holiday: @holidays[@today]),
+              else: gettext("Today isn't a working day.")}
           </p>
           <p
             :if={WorkingDays.working_day?(@today, @holidays) && @away_today == []}
             class="mt-2 text-sm text-base-content/65"
           >
-            Hoy no falta nadie.
+            {gettext("Nobody is away today.")}
           </p>
           <ul
             :if={WorkingDays.working_day?(@today, @holidays) && @away_today != []}
@@ -243,15 +252,15 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
               absence={absence}
             >
               {if absence.end_date == @today,
-                do: "Solo queda hoy",
-                else: "Hasta el #{format_date(absence.end_date)}"}
+                do: gettext("Today is their last day away"),
+                else: gettext("Until %{date}", date: format_date(absence.end_date))}
             </.summary_row>
           </ul>
         </.summary_card>
 
-        <.summary_card id="upcoming" title="Próximas dos semanas" class="lg:col-span-2">
+        <.summary_card id="upcoming" title={gettext("Next two weeks")} class="lg:col-span-2">
           <p :if={@upcoming == []} class="mt-2 text-sm text-base-content/65">
-            No hay más ausencias previstas.
+            {gettext("No more time off planned.")}
           </p>
           <ul :if={@upcoming != []} class="mt-1 divide-y divide-base-300">
             <.summary_row
@@ -343,7 +352,7 @@ defmodule GestorAusenciasWeb.CalendarLive.Index do
 
     {:ok,
      socket
-     |> assign(:page_title, "Cuadrante del equipo")
+     |> assign(:page_title, gettext("Team calendar"))
      |> assign(:today, LocalDate.today())
      |> assign(:team, Accounts.list_team(scope.user))
      |> assign(:holidays, WorkingDays.holidays())

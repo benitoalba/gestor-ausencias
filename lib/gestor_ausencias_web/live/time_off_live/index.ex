@@ -1,6 +1,6 @@
 defmodule GestorAusenciasWeb.TimeOffLive.Index do
   @moduledoc """
-  "Mis ausencias": the employee's balance and next absence, the request form
+  "My time off": the employee's balance and next absence, the request form
   and the list of their requests. Updates live when their manager reviews a request.
   """
   use GestorAusenciasWeb, :live_view
@@ -15,22 +15,28 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:requests}>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight">Mis ausencias</h1>
+          <h1 class="text-2xl font-semibold tracking-tight">{gettext("My time off")}</h1>
           <p id="approver" class="mt-1 text-sm text-base-content/65">
             <%= cond do %>
               <% @approver -> %>
-                Tus solicitudes las aprueba <span class="font-medium text-base-content">{User.display_name(@approver)}</span>.
+                <.rich_text text={
+                  gettext("Your requests are approved by *%{name}*.",
+                    name: User.display_name(@approver)
+                  )
+                } />
               <% User.manager?(@current_scope.user) -> %>
-                Eres responsable del equipo: tus propias ausencias las gestiona Recursos Humanos.
+                {gettext("You manage the team: Human Resources handles your own time off.")}
               <% true -> %>
-                No tienes responsable asignado: tus solicitudes quedarán pendientes hasta que Recursos Humanos te asigne uno.
+                {gettext(
+                  "You have no manager yet: your requests will stay pending until Human Resources assigns you one."
+                )}
             <% end %>
           </p>
         </div>
 
         <nav
           class="flex rounded-lg border border-base-300 bg-base-100 p-0.5"
-          aria-label="Año del saldo"
+          aria-label={gettext("Balance year")}
         >
           <.link
             :for={year <- @years}
@@ -48,7 +54,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
         </nav>
       </div>
 
-      <section class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Resumen">
+      <section class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={gettext("Summary")}>
         <.balance_card :for={balance <- @balances} balance={balance} />
         <.next_absence_card request={@next_absence} today={@today} />
       </section>
@@ -59,12 +65,12 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
           id="no-request-form"
           class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2"
         >
-          <h2 class="text-base font-semibold">Tus propias ausencias</h2>
+          <h2 class="text-base font-semibold">{gettext("Your own time off")}</h2>
           <p class="mt-1 text-sm text-base-content/65">
-            Nadie revisa aquí tus solicitudes: habla con Recursos Humanos para pedir días.
+            {gettext("Nobody reviews your requests here: ask Human Resources for days off.")}
           </p>
           <.button navigate={~p"/aprobaciones"} class="btn btn-primary mt-4 w-full">
-            Revisar las de tu equipo
+            {gettext("Review your team's requests")}
           </.button>
         </section>
 
@@ -72,9 +78,9 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
           :if={can_request?(@current_scope.user)}
           class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm lg:col-span-2"
         >
-          <h2 class="text-base font-semibold">Solicitar ausencia</h2>
+          <h2 class="text-base font-semibold">{gettext("Request time off")}</h2>
           <p class="mt-1 text-sm text-base-content/65">
-            Solo cuentan los días laborables: no los fines de semana ni los festivos.
+            {gettext("Only working days count, not weekends or public holidays.")}
           </p>
 
           <.form
@@ -84,19 +90,24 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
             phx-change="validate"
             phx-submit="save"
           >
-            <.input field={@form[:type]} type="select" label="Tipo" options={@type_options} />
+            <.input
+              field={@form[:type]}
+              type="select"
+              label={gettext("Type")}
+              options={@type_options}
+            />
             <div class="grid grid-cols-2 gap-3">
               <.input
                 field={@form[:start_date]}
                 type="date"
-                label="Desde"
+                label={gettext("From")}
                 min={Date.to_iso8601(@today)}
                 max={@last_day}
               />
               <.input
                 field={@form[:end_date]}
                 type="date"
-                label="Hasta"
+                label={gettext("To")}
                 min={Date.to_iso8601(@today)}
                 max={@last_day}
               />
@@ -104,8 +115,8 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
             <.input
               field={@form[:employee_comment]}
               type="textarea"
-              label="Comentario (opcional)"
-              placeholder="Por ejemplo: viaje familiar"
+              label={gettext("Comment (optional)")}
+              placeholder={gettext("For example: family trip")}
               rows="2"
             />
 
@@ -115,34 +126,38 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
               class="mb-4 rounded-lg bg-accent/5 p-3 text-sm ring-1 ring-accent/15"
             >
               <p class="font-medium">
-                {days_label(@preview.working_days, "laborable")}
+                {working_days_label(@preview.working_days)}
               </p>
               <p class="mt-0.5 text-base-content/70">
-                {if @preview.remaining == 1, do: "Te quedará", else: "Te quedarán"} {days_label(
-                  @preview.remaining
-                )} de {String.downcase(type_label(@preview.type))} en {@preview.year}.
+                {ngettext(
+                  "You will have 1 day of %{type} left in %{year}.",
+                  "You will have %{count} days of %{type} left in %{year}.",
+                  @preview.remaining,
+                  type: type_in_sentence(@preview.type),
+                  year: @preview.year
+                )}
               </p>
             </div>
 
-            <.button class="btn btn-primary w-full" phx-disable-with="Enviando...">
-              Enviar solicitud
+            <.button class="btn btn-primary w-full" phx-disable-with={gettext("Sending...")}>
+              {gettext("Send request")}
             </.button>
           </.form>
         </section>
 
         <section class="overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm lg:col-span-3">
           <div class="flex items-center justify-between border-b border-base-300 px-6 py-4">
-            <h2 class="text-base font-semibold">Mis solicitudes</h2>
+            <h2 class="text-base font-semibold">{gettext("My requests")}</h2>
             <span class="text-sm text-base-content/65">{@requests_count}</span>
           </div>
 
           <%!-- -mb-px hides the last divider under the card's own border. --%>
           <ul id="requests" phx-update="stream" class="-mb-px divide-y divide-base-300">
             <li id="requests-empty" class="hidden only:block">
-              <.empty_state icon="hero-sun" title="Aún no has pedido ninguna ausencia">
+              <.empty_state icon="hero-sun" title={gettext("You haven't requested any time off yet")}>
                 {if can_request?(@current_scope.user),
-                  do: "Usa el formulario para solicitar tus vacaciones.",
-                  else: "Las de tu equipo están en Aprobaciones."}
+                  do: gettext("Use the form to request your vacation."),
+                  else: gettext("Your team's requests are in Approvals.")}
               </.empty_state>
             </li>
             <li
@@ -157,7 +172,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
                 </div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-base-content/70">
                   <.type_badge type={request.type} />
-                  <span>{days_label(request.working_days, "laborable")}</span>
+                  <span>{working_days_label(request.working_days)}</span>
                 </div>
                 <p :if={request.employee_comment} class="mt-2 text-sm text-base-content/70">
                   “{request.employee_comment}”
@@ -175,10 +190,10 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
                   id={"#{dom_id}-cancel"}
                   phx-click="cancel"
                   phx-value-id={request.id}
-                  data-confirm="¿Cancelar esta solicitud?"
+                  data-confirm={gettext("Cancel this request?")}
                   class="btn btn-ghost btn-sm text-base-content/70"
                 >
-                  Cancelar
+                  {gettext("Cancel")}
                 </button>
               </div>
             </li>
@@ -199,7 +214,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       class="flex flex-col justify-center rounded-box border border-accent/20 bg-accent/5 p-5 shadow-sm sm:max-lg:col-span-2"
     >
       <div class="flex items-center justify-between gap-3">
-        <h2 class="text-sm font-medium text-accent">Próxima ausencia</h2>
+        <h2 class="text-sm font-medium text-accent">{gettext("Upcoming time off")}</h2>
         <.status_badge :if={@request} status={@request.status} />
       </div>
       <%= if @request do %>
@@ -212,7 +227,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
           <span>{days_label(@request.working_days)}</span>
         </div>
       <% else %>
-        <p class="mt-2 text-sm text-base-content/70">No tienes ninguna ausencia a la vista.</p>
+        <p class="mt-2 text-sm text-base-content/70">{gettext("You have no time off coming up.")}</p>
       <% end %>
     </div>
     """
@@ -220,10 +235,10 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
 
   defp starts_in(start_date, today) do
     case Date.diff(start_date, today) do
-      0 -> "Empieza hoy"
-      1 -> "Empieza mañana"
-      days when days > 1 -> "Faltan #{days} días"
-      _ -> "Ya ha empezado"
+      0 -> gettext("Starts today")
+      1 -> gettext("Starts tomorrow")
+      days when days > 1 -> gettext("%{days} days to go", days: days)
+      _ -> gettext("Already started")
     end
   end
 
@@ -238,7 +253,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
 
     {:ok,
      socket
-     |> assign(:page_title, "Mis ausencias")
+     |> assign(:page_title, gettext("My time off"))
      |> assign(:today, today)
      |> assign(:last_day, "#{List.last(known_years)}-12-31")
      |> assign(:years, [today.year | Enum.filter(known_years, &(&1 == today.year + 1))])
@@ -267,7 +282,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
          socket
          |> put_toast(
            :info,
-           "Solicitud enviada: #{format_range(request.start_date, request.end_date)}."
+           gettext("Request sent: %{dates}.", dates: request_dates(request))
          )
          |> assign_new_form()
          |> load_requests()
@@ -284,13 +299,13 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
       {:ok, _request} ->
         {:noreply,
          socket
-         |> put_toast(:info, "Solicitud cancelada.")
+         |> put_toast(:info, gettext("Request cancelled."))
          |> reload()}
 
       {:error, _changeset} ->
         {:noreply,
          socket
-         |> put_toast(:error, "Esta solicitud ya no se puede cancelar.")
+         |> put_toast(:error, gettext("This request can no longer be cancelled."))
          |> reload()}
     end
   end
@@ -301,8 +316,8 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
   def handle_info({:time_off, event, request}, socket) do
     socket =
       case event do
-        :approved -> put_toast(socket, :info, review_message(request, "ha aprobado"))
-        :rejected -> put_toast(socket, :error, review_message(request, "ha rechazado"))
+        :approved -> put_toast(socket, :info, review_message(request))
+        :rejected -> put_toast(socket, :error, review_message(request))
         :reopened -> put_toast(socket, :info, reopened_message(request))
         _ -> socket
       end
@@ -366,7 +381,7 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
     |> assign(:preview, preview(socket.assigns.current_scope, changeset))
   end
 
-  # The "5 días laborables, te quedarán 18" box under the form.
+  # The "5 working days, you will have 18 left" box under the form.
   defp preview(scope, %Ecto.Changeset{valid?: true} = changeset) do
     with days when is_integer(days) <- Ecto.Changeset.get_field(changeset, :working_days),
          %Date{year: year} <- Ecto.Changeset.get_field(changeset, :start_date) do
@@ -384,16 +399,29 @@ defmodule GestorAusenciasWeb.TimeOffLive.Index do
   defp approver(%User{manager_id: id}), do: Accounts.get_user!(id)
 
   defp reviewer_name(%{reviewed_by: %User{} = reviewer}), do: User.display_name(reviewer)
-  defp reviewer_name(_request), do: "Responsable"
+  defp reviewer_name(_request), do: role_label(:manager)
 
-  defp review_message(request, verb) do
-    "#{reviewer_name(request)} #{verb} tu solicitud del #{format_range(request.start_date, request.end_date)}."
+  defp review_message(%{status: :approved} = request) do
+    gettext("%{name} approved your request for %{dates}.",
+      name: reviewer_name(request),
+      dates: request_dates(request)
+    )
+  end
+
+  defp review_message(%{status: :rejected} = request) do
+    gettext("%{name} rejected your request for %{dates}.",
+      name: reviewer_name(request),
+      dates: request_dates(request)
+    )
   end
 
   defp reopened_message(request) do
-    "Tu solicitud del #{format_range(request.start_date, request.end_date)} " <>
-      "vuelve a estar pendiente: se ha deshecho la decisión."
+    gettext("Your request for %{dates} is pending again: the decision was undone.",
+      dates: request_dates(request)
+    )
   end
+
+  defp request_dates(request), do: format_range(request.start_date, request.end_date)
 
   defp parse_year(value, allowed) do
     Enum.find(allowed, hd(allowed), &(to_string(&1) == value))

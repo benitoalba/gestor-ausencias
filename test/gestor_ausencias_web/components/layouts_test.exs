@@ -4,6 +4,8 @@ defmodule GestorAusenciasWeb.LayoutsTest do
   import Phoenix.LiveViewTest
   import GestorAusencias.AccountsFixtures
 
+  alias GestorAusencias.Accounts.UserNotifier
+
   test "the header has the light/dark button when signed out", %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/users/log-in")
 
@@ -43,6 +45,17 @@ defmodule GestorAusenciasWeb.LayoutsTest do
     end
 
     refute has_element?(lv, "#tab-bar")
+  end
+
+  test "the header, the browser tab and the emails show the app's name", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/users/log-in")
+
+    assert has_element?(lv, "#home-link", "Leavebird")
+    assert has_element?(lv, "#home-link", "Gestor de ausencias")
+    assert page_title(lv) == "Iniciar sesión · Leavebird"
+
+    {:ok, email} = UserNotifier.deliver_login_instructions(user_fixture(), "http://localhost")
+    assert {"Leavebird", _address} = email.from
   end
 
   test "the theme is chosen in the browser, not fixed by the server", %{conn: conn} do

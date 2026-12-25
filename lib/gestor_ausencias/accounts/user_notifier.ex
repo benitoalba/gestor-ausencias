@@ -9,7 +9,7 @@ defmodule GestorAusencias.Accounts.UserNotifier do
     email =
       new()
       |> to(recipient)
-      |> from({"Gestor de ausencias", "no-reply@example.com"})
+      |> from({"Leavebird", "no-reply@example.com"})
       |> subject(subject)
       |> text_body(body)
 

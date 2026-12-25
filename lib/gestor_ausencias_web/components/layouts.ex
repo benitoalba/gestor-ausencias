@@ -44,7 +44,7 @@ defmodule GestorAusenciasWeb.Layouts do
           id="home-link"
           navigate={if @current_scope, do: ~p"/ausencias", else: ~p"/users/log-in"}
           class="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
-          aria-label="Gestor de ausencias"
+          aria-label="Leavebird, gestor de ausencias"
         >
           <img src={~p"/images/logo.webp"} alt="" width="40" height="40" class="size-10 dark:hidden" />
           <img
@@ -54,12 +54,12 @@ defmodule GestorAusenciasWeb.Layouts do
             height="40"
             class="hidden size-10 dark:block"
           />
-          <%!-- Signed in, the menu needs the room until laptop width. --%>
-          <span class={[
-            "whitespace-nowrap",
-            if(@current_scope, do: "hidden lg:inline", else: "hidden sm:inline")
-          ]}>
-            Gestor de ausencias
+          <%!-- Signed in, the menu needs the room from tablet to laptop width. --%>
+          <span class={["whitespace-nowrap leading-tight", @current_scope && "sm:hidden lg:block"]}>
+            <span class="block">Leavebird</span>
+            <span class="block text-xs font-normal tracking-normal text-base-content/65">
+              Gestor de ausencias
+            </span>
           </span>
         </.link>
 

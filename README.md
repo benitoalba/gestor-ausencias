@@ -1,21 +1,27 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
-  <img src="docs/logo.png" alt="Logo: a calendar, a person and a phoenix" width="120">
+  <img src="docs/logo.png" alt="Logo: a calendar, a person and a phoenix" width="140">
 </picture>
 
-# Time-off manager
+# Leavebird
+
+A time-off manager for small teams, built with Elixir, Phoenix LiveView and PostgreSQL.
 
 [![CI](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml/badge.svg)](https://github.com/benitoalba/gestor-ausencias/actions/workflows/ci.yml)
 
-A web app for a small team to request and approve vacation and other absences.
-Built with Elixir, Phoenix LiveView and PostgreSQL. The interface is in Spanish.
+*[Versión en español más abajo](#espanol)*
+
+</div>
+
+Employees request vacation and other absences, their manager approves them, and the
+whole team sees who is away on a live calendar. The interface is in Spanish.
 
 **Live demo: <https://gestor-ausencias-demo.onrender.com>.** Sign in with one click as any
 of the demo accounts. Every visitor shares those accounts, and the data goes back
 to its starting state every day. If nobody has used it for a while, the first page
 can take up to a minute while the server starts.
-
-*[Versión en español más abajo](#espanol)*
 
 ![Team calendar](docs/screenshots/cuadrante.png)
 
@@ -142,9 +148,10 @@ carry-over or seniority days.
 
 <a id="espanol"></a>
 
-# Gestor de ausencias (Español)
+# Leavebird (Español)
 
-Aplicación web para pedir y aprobar vacaciones y ausencias en un equipo pequeño.
+Un gestor de ausencias: aplicación web para pedir y aprobar vacaciones y otras
+ausencias en un equipo pequeño.
 Hecha con Elixir, Phoenix LiveView y PostgreSQL.
 
 **Demo en vivo: <https://gestor-ausencias-demo.onrender.com>.** Entra con un clic con
